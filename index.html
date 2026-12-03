@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-slQEogC2O7WcFi9DPr5/9QUq6llp2S8WbM532oJTubs=' 'sha256-HUWEeQ3lBIUA7ue+ASoDn/e9iNvDIhZMkdylwYDZkCk=' 'sha256-fZcQPSzfTlqLooyB3Pucbugrqoqj0Yl45iHGyaprwY4='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="wh-version" content="1.2.0">
+<meta name="wh-version" content="1.2.1">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>자료 창고</title>
+<title>DSK - EAN</title>
 <style>
   :root {
     --navy: #0A2540; --navy2: #002855; --accent: #EA7600; --accent-d: #C96400;
@@ -42,7 +42,6 @@
   .lmark::before { content: ""; position: absolute; left: 11px; right: 11px; top: 13px; height: 7px; border-radius: 2px; background: var(--accent); }
   .lmark::after { content: ""; position: absolute; left: 11px; right: 11px; top: 24px; height: 7px; border-radius: 2px; background: #fff; opacity: .9; }
   .lhead h1 { margin: 0; font-size: 20px; color: var(--navy); }
-  .lhead p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
   .field { display: block; margin-bottom: 14px; font-size: 13px; font-weight: 600; color: #334155; }
   .field input { display: block; width: 100%; margin-top: 6px; height: 46px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 16px; font-weight: 400; }
   .field input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px rgba(234, 118, 0, .18); }
@@ -139,7 +138,7 @@
   <div class="lcard">
     <div class="lhead">
       <div class="lmark" aria-hidden="true"></div>
-      <div><h1 id="lgName">자료 창고</h1><p>아이디와 비밀번호로 들어갑니다</p></div>
+      <div><h1 id="lgName">DSK - EAN</h1></div>
     </div>
     <form id="lform" autocomplete="off" novalidate>
       <label class="field">아이디
@@ -158,7 +157,7 @@
 
 <div id="app" hidden>
   <header class="top"><div class="in">
-    <div class="brand"><i class="dot" aria-hidden="true"></i><span id="whName">자료 창고</span></div>
+    <div class="brand"><i class="dot" aria-hidden="true"></i><span id="whName">DSK - EAN</span></div>
     <div class="who"><span id="whoName" class="chip"></span><button id="btnOut" type="button">로그아웃</button></div>
   </div></header>
   <main>
