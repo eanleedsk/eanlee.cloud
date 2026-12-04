@@ -2,9 +2,11 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-slQEogC2O7WcFi9DPr5/9QUq6llp2S8WbM532oJTubs=' 'sha256-g6jb6wx2JDyPDtAeoDsNKQzHpj5JfOriLhvNzuQ2bEE=' 'sha256-zuDaO5vcuGHneKnKUHd7azlNfDMQAGdLhc+bbL0UN1U='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Vh6XXQvsE/aTI0QtJcyvNS3tlHUI2A6qrXa/xyhFe4M=' 'sha256-g6jb6wx2JDyPDtAeoDsNKQzHpj5JfOriLhvNzuQ2bEE=' 'sha256-d4mp1kNgtluf7uzQKi6vWlsX99IdAUaJSn+WhQ/mDAU='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="wh-version" content="1.3.1">
+<meta name="wh-version" content="1.4.0">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>DSK - EAN</title>
@@ -184,7 +186,7 @@
 
 <div id="toast" role="status" hidden></div>
 
-<script>var BOOT = null;</script>
+<script>var BOOT = {"ok":true,"pre":true,"ready":true,"ver":"1.4.0","name":"DSK - EAN","salt":"dsk-warehouse-v1:","iter":200000,"auto":20};</script>
 <script>
 /* 로그인 화면과 계정 창이 같이 쓰는 계산 (build.js 가 두 화면에 그대로 넣음)
    - normText: 한글 상태로 친 글자를 같은 자판 위치의 영문으로 바꾸고 소문자로 (한/영·대소문자 때문에 틀리지 않게)
@@ -359,35 +361,31 @@ function deriveKey(id, pw, salt, iter) {
   var API_URL = document.body.getAttribute('data-api') || '';
   var IN_GOOGLE = !!(window.google && google.script && google.script.run);
   var SHORT = { apiLogin: 'login', apiLogout: 'logout', apiList: 'list', apiSearch: 'search', apiOpen: 'open' };
-  /* 구글 쪽이 가끔 한참 답을 주지 않는다(2026-12-04 실측: 여섯 번에 한 번쯤 15초 넘게 무응답, 나머지는 1~2초).
-     그래서 기다리는 시간에 한도를 두고, 다시 보내도 탈이 없는 요청은 한도가 지나거나 연결이 끊기면 조용히 다시 보낸다.
-     로그인은 다시 보내지 않는다(틀린 비밀번호가 두 번 세어질 수 있어서) - 늦으면 한 번 더 누르라고 알린다. */
+  /* 구글 쪽이 가끔 한참 답을 주지 않는다(2026-12-04 실측: 열 번에 한두 번은 12초 넘게 무응답, 나머지는 1~3초).
+     그래서 답이 몇 초 안에 없으면 앞의 요청을 그대로 둔 채 같은 요청을 하나 더 보내고, 먼저 온 답을 쓴다(나머지는 끊음).
+     여기 있는 요청은 모두 두 번 받아도 탈이 없다. 로그인도 요청마다 붙는 번호(rid)로 서버가 같은 요청임을 알아보고
+     처음 결과를 그대로 돌려준다(틀린 횟수를 두 번 세지 않음).
+     PLAN = 요청마다 [전체 기다리는 한도, 보내는 횟수, 답이 없을 때 하나 더 보내기까지 기다리는 시간] (ms) */
   var WAIT_SCALE = Number(document.body.getAttribute('data-wait-scale')) || 1;       // 시험에서만 줄여 씀
-  var WAIT_MS = { boot: 12000, apiLogin: 20000, apiLogout: 10000, apiList: 25000, apiSearch: 40000, apiOpen: 25000 };
-  var AGAIN = { boot: 2, apiList: 1, apiSearch: 1, apiOpen: 1 };
-  function once(fn, args, ms) {
+  var PLAN = {
+    boot: [20000, 3, 4000], apiLogin: [25000, 3, 5000], apiLogout: [10000, 1, 0],
+    apiList: [30000, 3, 6000], apiOpen: [30000, 3, 6000], apiSearch: [50000, 2, 20000]      // 내용 찾기는 원래 오래 걸릴 수 있어 넉넉히
+  };
+  function sendOne(fn, args, ctls) {
     return new Promise(function (resolve, reject) {
-      var done = false, ctl = null;
-      var timer = setTimeout(function () {
-        if (done) return;
-        done = true;
-        if (ctl) { try { ctl.abort(); } catch (e) { /* 끊지 못해도 됨 */ } }
-        reject(new Error('timeout'));
-      }, ms);
-      function ok(v) { if (!done) { done = true; clearTimeout(timer); resolve(v); } }      // 한도가 지난 뒤 늦게 온 답은 버림
-      function bad(e) { if (!done) { done = true; clearTimeout(timer); reject(e); } }
       if (IN_GOOGLE) {
         try {
-          var r = google.script.run.withSuccessHandler(ok).withFailureHandler(bad);
+          var r = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
           r[fn].apply(r, args);
-        } catch (e) { bad(e); }
+        } catch (e) { reject(e); }
         return;
       }
       if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(API_URL) && !/^http:\/\/127\.0\.0\.1:\d+\/exec$/.test(API_URL)) {
-        bad(new Error('창고 주소가 없음'));
+        reject(new Error('창고 주소가 없음'));
         return;
       }
-      ctl = typeof AbortController === 'function' ? new AbortController() : null;
+      var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+      if (ctl) ctls.push(ctl);
       fetch(API_URL, {
         method: 'POST', redirect: 'follow', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },          // 이 형식이라야 브라우저가 미리 묻는 단계 없이 바로 보냄
@@ -396,18 +394,42 @@ function deriveKey(id, pw, salt, iter) {
       }).then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
-      }).then(ok, bad);
+      }).then(resolve, reject);
     });
   }
   function call(fn) {
-    var args = Array.prototype.slice.call(arguments, 1), left = AGAIN[fn] || 0, ms = Math.max(200, (WAIT_MS[fn] || 25000) * WAIT_SCALE);
-    function go() {
-      return once(fn, args, ms).catch(function (e) {
-        if (left-- > 0) return go();
-        throw e;
-      });
-    }
-    return go();
+    var args = Array.prototype.slice.call(arguments, 1), plan = PLAN[fn] || [25000, 1, 0];
+    var limit = Math.max(200, plan[0] * WAIT_SCALE), tries = plan[1], gap = Math.max(100, plan[2] * WAIT_SCALE);
+    return new Promise(function (resolve, reject) {
+      var done = false, sent = 0, live = 0, ctls = [], timers = [];
+      function finish(ok, v) {
+        if (done) return;
+        done = true;                                        // 이 뒤에 늦게 오는 답은 버림
+        timers.forEach(function (t) { clearTimeout(t); });
+        ctls.forEach(function (c) { try { c.abort(); } catch (e) { /* 이미 끝난 것 */ } });
+        if (ok) resolve(v); else reject(v);
+      }
+      function send() {
+        if (done || sent >= tries) return;
+        sent++; live++;
+        sendOne(fn, args, ctls).then(function (v) { finish(true, v); }, function (e) {
+          live--;
+          if (done) return;
+          if (sent < tries) send();                         // 연결이 끊긴 경우: 바로 다시
+          else if (live === 0) finish(false, e);
+        });
+        if (sent < tries) timers.push(setTimeout(send, gap));       // 답이 없으면 하나 더(앞의 것은 그대로 기다림)
+      }
+      timers.push(setTimeout(function () { finish(false, new Error('timeout')); }, limit));
+      send();
+    });
+  }
+  /* 로그인 요청마다 붙이는 번호(32자). 답이 늦어 같은 요청을 한 번 더 보낼 때 서버가 같은 것임을 알아보는 데 쓴다 */
+  function newRid() {
+    var a = new Uint8Array(16), h = '', i;
+    try { (window.crypto || window.msCrypto).getRandomValues(a); } catch (e) { for (i = 0; i < 16; i++) a[i] = Math.floor(Math.random() * 256); }
+    for (i = 0; i < 16; i++) h += (a[i] < 16 ? '0' : '') + a[i].toString(16);
+    return h;
   }
   var NET_MSG = '연결에 문제가 있습니다. 잠시 뒤 다시 해 주세요.';
   var SLOW_MSG = '답이 늦어지고 있습니다. [로그인]을 한 번 더 눌러 주세요.';
@@ -493,12 +515,19 @@ function deriveKey(id, pw, salt, iter) {
     $('btnIn').disabled = true;
     setLoginMsg('확인 중…', true);
     deriveKey('', pw, BOOT.salt, BOOT.iter).then(function (key) {
-      return call('apiLogin', key);
+      return call('apiLogin', key, newRid());
     }).then(function (r) {
       if (!r || !r.ok) { setLoginMsg(r && r.msg || NET_MSG); $('upw').value = ''; $('upw').focus(); return; }
       state.token = r.token; state.name = r.name;
       keep(r.token);
       $('upw').value = '';
+      if (r.files) {
+        // 빠르게(2026-12-04 사장님 요청): 서버가 기억해 둔 목록을 로그인 답에 같이 준다 -> 바로 보여 주고, 최신인지는 뒤에서 곧바로 확인
+        applyList(r);
+        showApp();
+        quietCheck();
+        return;
+      }
       setLoginMsg('파일 목록을 읽는 중…', true);
       return loadList().then(function (ok) { if (ok) showApp(); });
     }).catch(function (e) { setLoginMsg(e && e.message === 'timeout' ? SLOW_MSG : NET_MSG); $('upw').focus(); }).then(function () {
@@ -519,9 +548,10 @@ function deriveKey(id, pw, salt, iter) {
     Object.keys(state.open).forEach(function (id) { if (!have[id]) delete state.open[id]; });     // 없어진 파일의 주소는 버림
   }
 
-  /* 드라이브의 지금 상태를 읽어 옴(로그인 직후 · [새로 고침]) */
-  function loadList() {
-    return call('apiList', state.token, '').then(function (r) {
+  /* 드라이브의 지금 상태를 읽어 옴(로그인 직후 · [새로 고침]).
+     quick: 서버가 기억해 둔 목록이 있으면 그것을 먼저 받음(빠름) - 이 뒤에 quietCheck 로 최신인지 바로 확인할 것 */
+  function loadList(quick) {
+    return (quick ? call('apiList', state.token, '', true) : call('apiList', state.token, '')).then(function (r) {
       if (!r || !r.ok) {
         if (r && r.code === 'auth') onAuthLost(r); else if ($('app').hidden) setLoginMsg(r && r.msg || NET_MSG); else toast(r && r.msg || NET_MSG, true);
         return false;
@@ -756,18 +786,21 @@ function deriveKey(id, pw, salt, iter) {
   });
 
   /* ── 시작 ── */
-  function start() {
+  function paintBoot() {
     document.title = BOOT.name;
     $('lgName').textContent = BOOT.name;
     $('whName').textContent = BOOT.name;
     $('lgVer').textContent = BOOT.ver ? 'v' + BOOT.ver : '';        // 어느 판이 올라가 있는지 눈으로 볼 수 있게
+  }
+  function start() {
+    paintBoot();
     setLoginMsg(BOOT.ready ? '' : '아직 준비 중입니다. 관리자에게 알려 주세요.');
     var saved = '';
     try { saved = sessionStorage.getItem('wh_t') || ''; } catch (e) { saved = ''; }
     if (BOOT.ready && /^[0-9a-f]{64}$/.test(saved)) {
       state.token = saved;
       setLoginMsg('이어서 여는 중…', true);
-      loadList().then(function (ok) { if (ok) showApp(); }).catch(function () { showLogin(''); });
+      loadList(true).then(function (ok) { if (ok) { showApp(); quietCheck(); } }).catch(function () { showLogin(''); });
     } else {
       $('upw').focus();
     }
@@ -777,20 +810,28 @@ function deriveKey(id, pw, salt, iter) {
     window.addEventListener('focus', quietCheck);
   }
 
-  /* 구글 밖 화면은 처음에 창고 이름·계산 방식을 창고에서 받아 온다(안 되면 5초마다 다시) */
+  /* 구글 밖 화면: 창고 이름·준비 여부·판 번호를 창고에서 받아 온다.
+     빠르게(2026-12-04 사장님 요청): 계산 방식 같은 기본값은 화면 파일에 미리 넣어 두므로(BOOT.pre) 이 답을 기다리지 않고 바로 로그인할 수 있다.
+     답이 오면 받은 값으로 바꾸고 body 에 data-live="1" 을 붙인다(창고와 실제로 통신이 됐다는 표시 - 확인 도구가 봄). */
   function loadBoot() {
     call('boot').then(function (r) {
       if (!r || !r.ok || !r.salt || !r.iter) throw new Error('boot');
+      var first = !BOOT;
       BOOT = r;
-      start();
+      document.body.setAttribute('data-live', '1');
+      if (first) { start(); return; }
+      paintBoot();
+      if (!BOOT.ready && $('app').hidden) setLoginMsg('아직 준비 중입니다. 관리자에게 알려 주세요.');
     }).catch(function () {
-      setLoginMsg('창고에 연결하지 못했습니다. 잠시 뒤 자동으로 다시 시도합니다.');
-      setTimeout(loadBoot, 5000);
+      if (!BOOT) setLoginMsg('창고에 연결하지 못했습니다. 잠시 뒤 자동으로 다시 시도합니다.');
+      setTimeout(loadBoot, BOOT ? 15000 : 5000);
     });
   }
 
   if (BOOT) start();
-  else { setLoginMsg('창고에 연결하는 중…', true); loadBoot(); }
+  else setLoginMsg('창고에 연결하는 중…', true);
+  if (IN_GOOGLE) document.body.setAttribute('data-live', '1');       // 구글 안 화면은 처음 정보를 서버가 넣어 줌
+  else loadBoot();
 })();
 </script>
 </body>
