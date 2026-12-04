@@ -2,9 +2,9 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Vh6XXQvsE/aTI0QtJcyvNS3tlHUI2A6qrXa/xyhFe4M=' 'sha256-g6jb6wx2JDyPDtAeoDsNKQzHpj5JfOriLhvNzuQ2bEE=' 'sha256-d4mp1kNgtluf7uzQKi6vWlsX99IdAUaJSn+WhQ/mDAU='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-X9LL1dIDzxUUWy6k869o0/MNXqc16PEhSYlYxiu+WRw=' 'sha256-g6jb6wx2JDyPDtAeoDsNKQzHpj5JfOriLhvNzuQ2bEE=' 'sha256-5u0ocvqHyEGl1w6os8T4ZrmC1Kto/0R+TlADeGjqB5c='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="wh-version" content="1.4.0">
+<meta name="wh-version" content="1.4.1">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -96,6 +96,17 @@
   .row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-top: 1px solid var(--line); }
   .row:first-child { border-top: 0; }
   .row:hover { background: #F8FAFC; }
+  /* 폴더별 묶음의 제목 줄(2026-12-04 사장님 요청). 누르면 그 폴더를 접거나 편다 */
+  .ghead { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 8px 16px; border: 0; border-top: 1px solid var(--line); background: #EEF2F7; color: var(--navy); font: inherit; font-size: 14px; font-weight: 700; text-align: left; cursor: pointer; }
+  .ghead:first-child { border-top: 0; }
+  .ghead:hover { background: #E3E9F1; }
+  .ghead .gico { position: relative; flex: none; width: 18px; height: 13px; margin-top: 3px; border-radius: 2px 3px 3px 3px; background: var(--accent); }
+  .ghead .gico::before { content: ""; position: absolute; left: 0; top: -4px; width: 8px; height: 5px; border-radius: 2px 2px 0 0; background: var(--accent); }
+  .ghead .gname { min-width: 0; word-break: break-all; }
+  .ghead .gpar { font-weight: 500; color: var(--muted); }
+  .ghead .gcnt { flex: none; margin-left: auto; padding: 1px 9px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-size: 12px; font-weight: 600; color: #475569; }
+  .ghead .garrow { flex: none; width: 8px; height: 8px; margin: 0 4px 4px 2px; border-right: 2px solid #64748B; border-bottom: 2px solid #64748B; transform: rotate(45deg); }
+  .ghead[aria-expanded="false"] .garrow { margin-bottom: 0; transform: rotate(-45deg); }
   .ext { flex: none; width: 46px; height: 46px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; letter-spacing: .3px; background: #F1F5F9; color: #475569; border: 1px solid var(--line); }
   .ext.k-app { background: var(--navy); border-color: var(--navy); color: #fff; }
   .ext.k-doc { background: #EFF6FF; border-color: #BFDBFE; color: #1D4ED8; }
@@ -186,7 +197,7 @@
 
 <div id="toast" role="status" hidden></div>
 
-<script>var BOOT = {"ok":true,"pre":true,"ready":true,"ver":"1.4.0","name":"DSK - EAN","salt":"dsk-warehouse-v1:","iter":200000,"auto":20};</script>
+<script>var BOOT = {"ok":true,"pre":true,"ready":true,"ver":"1.4.1","name":"DSK - EAN","salt":"dsk-warehouse-v1:","iter":200000,"auto":20};</script>
 <script>
 /* 로그인 화면과 계정 창이 같이 쓰는 계산 (build.js 가 두 화면에 그대로 넣음)
    - normText: 한글 상태로 친 글자를 같은 자판 위치의 영문으로 바꾸고 소문자로 (한/영·대소문자 때문에 틀리지 않게)
@@ -346,7 +357,7 @@ function deriveKey(id, pw, salt, iter) {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var PAGE = 100;                         // 한 번에 보여 주는 줄 수
-  var state = { token: '', name: '', files: [], cats: [], sig: '', cat: '', q: '', sort: 'new', deep: null, deepQ: '', open: {}, opening: {}, shown: PAGE, busy: false, checking: false };
+  var state = { token: '', name: '', files: [], cats: [], sig: '', cat: '', q: '', sort: 'new', deep: null, deepQ: '', open: {}, opening: {}, fold: {}, shown: PAGE, busy: false, checking: false };      // fold = 접어 둔 폴더
   var KIND = {
     app: ['exe', 'msi', 'zip', '7z', 'rar', 'bat', 'cmd', 'iso', 'apk', 'dmg', 'pkg'],
     doc: ['pdf', 'ppt', 'pptx', 'doc', 'docx', 'xls', 'xlsx', 'hwp', 'hwpx', 'txt', 'csv', 'sheet', 'slide', 'gdoc'],
@@ -480,7 +491,7 @@ function deriveKey(id, pw, salt, iter) {
 
   /* ── 화면 바꾸기 ── */
   function showLogin(msg, info) {
-    state.token = ''; state.files = []; state.cats = []; state.sig = ''; state.open = {}; state.opening = {}; state.deep = null; state.q = ''; state.cat = ''; state.shown = PAGE;
+    state.token = ''; state.files = []; state.cats = []; state.sig = ''; state.open = {}; state.opening = {}; state.fold = {}; state.deep = null; state.q = ''; state.cat = ''; state.shown = PAGE;
     keep('');
     // 화면 뒤에 파일 이름이 남지 않게 모두 지움(여럿이 쓰는 PC 대비)
     $('list').textContent = ''; $('chips').textContent = ''; $('count').textContent = ''; $('q').value = ''; $('whoName').textContent = '';
@@ -650,16 +661,54 @@ function deriveKey(id, pw, salt, iter) {
       list.appendChild(e);
       return;
     }
-    rows.slice(0, state.shown).forEach(function (f) { list.appendChild(rowOf(f, ts, now)); });
-    if (rows.length > state.shown) {
-      var more = el('button', 'more', '더 보기 (' + (rows.length - state.shown) + '개 남음)');
+    // 폴더별로 묶어 보여 줌(2026-12-04 사장님 요청): 종류(맨 위 폴더) + 그 아래 폴더가 같은 파일끼리 한 묶음, 묶음마다 폴더 이름 줄.
+    // 묶음의 차례: 이름 순이면 폴더 이름 순, 아니면 고른 차례에서 가장 앞선 파일이 든 폴더부터(최근 올린 순 = 새 파일이 있는 폴더가 위).
+    var groups = [], byKey = {};
+    rows.forEach(function (f) {
+      var key = f.c + '\n' + (f.p || '');
+      if (!byKey[key]) { byKey[key] = { key: key, c: f.c, p: f.p || '', files: [] }; groups.push(byKey[key]); }
+      byKey[key].files.push(f);
+    });
+    if (state.sort === 'name') groups.sort(function (a, b) { return a.c.localeCompare(b.c, 'ko') || a.p.localeCompare(b.p, 'ko'); });
+    // 묶음이 하나뿐이고 아래 폴더도 없으면(예: 영상 폴더에 파일만 있을 때) 제목 줄 없이 예전처럼 보여 줌
+    var heads = groups.length > 1 || (groups.length === 1 && !!groups[0].p);
+    var searching = ts.length > 0 || deepOn();           // 찾는 중에는 접어 둔 폴더도 펴서 보여 줌(찾은 파일이 숨지 않게)
+    var left = state.shown, hidden = 0;
+    groups.forEach(function (g) {
+      var folded = heads && !searching && !!state.fold[g.key];
+      if (left <= 0) { if (!folded) hidden += g.files.length; return; }
+      if (heads) list.appendChild(headOf(g, folded));
+      if (folded) return;
+      g.files.slice(0, left).forEach(function (f) { list.appendChild(rowOf(f, ts, now, heads)); });
+      if (g.files.length > left) hidden += g.files.length - left;
+      left -= g.files.length;
+    });
+    if (hidden > 0) {
+      var more = el('button', 'more', '더 보기 (' + hidden + '개 남음)');
       more.type = 'button';
       more.addEventListener('click', function () { state.shown += PAGE; render(); });
       list.appendChild(more);
     }
   }
 
-  function rowOf(f, ts, now) {
+  /* 폴더 묶음의 제목 줄: 폴더 그림 + 이름(전체 보기에서는 '종류 › 아래 폴더') + 파일 수. 누르면 접고 폄 */
+  function headOf(g, folded) {
+    var h = el('button', 'ghead');
+    h.type = 'button';
+    h.setAttribute('aria-expanded', folded ? 'false' : 'true');
+    h.setAttribute('data-folder', g.c + (g.p ? ' / ' + g.p : ''));
+    h.appendChild(el('i', 'gico'));
+    var nm = el('span', 'gname');
+    if (g.p && !state.cat) nm.appendChild(el('span', 'gpar', g.c + ' › '));      // 종류를 골라 보고 있을 때는 종류 이름을 되풀이하지 않음
+    nm.appendChild(document.createTextNode(g.p || g.c));
+    h.appendChild(nm);
+    h.appendChild(el('span', 'gcnt', g.files.length + '개'));
+    h.appendChild(el('i', 'garrow'));
+    h.addEventListener('click', function () { state.fold[g.key] = !state.fold[g.key]; render(); });
+    return h;
+  }
+
+  function rowOf(f, ts, now, heads) {
     var row = el('div', 'row'), ext = extOf(f), kind = kindOf(ext);
     row.setAttribute('data-id', f.id);
     row.appendChild(el('div', 'ext' + (kind ? ' k-' + kind : ''), (ext || '파일').toUpperCase().slice(0, 5)));
@@ -670,8 +719,13 @@ function deriveKey(id, pw, salt, iter) {
     if (deepOn() && state.deep[f.id] && !nameHit(f, ts)) name.appendChild(el('span', 'badge hit', '내용 일치'));
     info.appendChild(name);
     var sub = el('div', 'sub');
-    sub.appendChild(el('b', '', f.c));
-    sub.appendChild(document.createTextNode([f.p ? ' · ' + f.p : '', ' · ' + fmtDate(f.u), fmtSize(f.s) ? ' · ' + fmtSize(f.s) : ''].join('')));
+    if (heads) {
+      // 어느 폴더인지는 위의 제목 줄에 있으므로 날짜와 크기만
+      sub.appendChild(document.createTextNode(fmtDate(f.u) + (fmtSize(f.s) ? ' · ' + fmtSize(f.s) : '')));
+    } else {
+      sub.appendChild(el('b', '', f.c));
+      sub.appendChild(document.createTextNode([f.p ? ' · ' + f.p : '', ' · ' + fmtDate(f.u), fmtSize(f.s) ? ' · ' + fmtSize(f.s) : ''].join('')));
+    }
     info.appendChild(sub);
     if (f.d) info.appendChild(el('div', 'desc', f.d));
     row.appendChild(info);
