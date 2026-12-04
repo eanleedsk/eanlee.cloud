@@ -2,9 +2,9 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-slQEogC2O7WcFi9DPr5/9QUq6llp2S8WbM532oJTubs=' 'sha256-HUWEeQ3lBIUA7ue+ASoDn/e9iNvDIhZMkdylwYDZkCk=' 'sha256-fZcQPSzfTlqLooyB3Pucbugrqoqj0Yl45iHGyaprwY4='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-slQEogC2O7WcFi9DPr5/9QUq6llp2S8WbM532oJTubs=' 'sha256-g6jb6wx2JDyPDtAeoDsNKQzHpj5JfOriLhvNzuQ2bEE=' 'sha256-1WC/LBvYYhaFt5fkMIa5WAOWQkC1eBvX42RE9qM8kCA='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="wh-version" content="1.2.1">
+<meta name="wh-version" content="1.3.0">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>DSK - EAN</title>
@@ -141,9 +141,6 @@
       <div><h1 id="lgName">DSK - EAN</h1></div>
     </div>
     <form id="lform" autocomplete="off" novalidate>
-      <label class="field">아이디
-        <input id="uid" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30">
-      </label>
       <label class="field">비밀번호
         <input id="upw" class="secret" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="80">
       </label>
@@ -151,7 +148,7 @@
       <button id="btnIn" class="btn primary" type="submit">로그인</button>
       <p id="lmsg" class="msg" role="alert"></p>
     </form>
-    <p class="lfoot">계정은 관리자에게 받으세요. 다 쓰면 [로그아웃]을 눌러 주세요. <span id="lgVer" class="ver"></span></p>
+    <p class="lfoot">비밀번호는 관리자에게 받으세요. 다 쓰면 [로그아웃]을 눌러 주세요. <span id="lgVer" class="ver"></span></p>
   </div>
 </div>
 
@@ -322,7 +319,8 @@ function whUtf8(s) {
   return out;
 }
 
-/* 아이디·비밀번호(둘 다 normText 를 거친 것) -> 64자 값. Promise 로 돌려줌 */
+/* 비밀번호(normText 를 거친 것) -> 64자 값. Promise 로 돌려줌.
+   id 는 계산에 같이 섞는 글자인데, 2026-12-04 부터 로그인이 '비밀번호만'이라 두 화면 모두 '' 를 넣는다. */
 function deriveKey(id, pw, salt, iter) {
   var pwB = whUtf8(pw), saltB = whUtf8(salt + id);
   var subtle = (typeof window !== 'undefined' && window.crypto && window.crypto.subtle) || null;
@@ -439,7 +437,7 @@ function deriveKey(id, pw, salt, iter) {
     $('login').hidden = false;
     $('upw').value = '';
     setLoginMsg(msg || '', info);
-    setTimeout(function () { ($('uid').value ? $('upw') : $('uid')).focus(); }, 0);
+    setTimeout(function () { $('upw').focus(); }, 0);
   }
   function setLoginMsg(msg, info) {
     $('lmsg').textContent = msg;
@@ -459,13 +457,14 @@ function deriveKey(id, pw, salt, iter) {
     if (state.busy) return;
     if (!BOOT) { setLoginMsg('창고에 연결하는 중입니다. 잠시만 기다려 주세요.', true); return; }
     if (!BOOT.ready) { setLoginMsg('아직 준비 중입니다. 관리자에게 알려 주세요.'); return; }
-    var id = normText($('uid').value), pw = normText($('upw').value);
-    if (!id || !pw) { setLoginMsg('아이디와 비밀번호를 넣어 주세요.'); return; }
+    // 2026-12-04 사장님 요청: 아이디 없이 비밀번호만. (계산에 섞던 아이디 자리는 비워 둠 - 계정 창도 똑같이 계산함)
+    var pw = normText($('upw').value);
+    if (!pw) { setLoginMsg('비밀번호를 넣어 주세요.'); $('upw').focus(); return; }
     state.busy = true;
     $('btnIn').disabled = true;
     setLoginMsg('확인 중…', true);
-    deriveKey(id, pw, BOOT.salt, BOOT.iter).then(function (key) {
-      return call('apiLogin', id, key);
+    deriveKey('', pw, BOOT.salt, BOOT.iter).then(function (key) {
+      return call('apiLogin', key);
     }).then(function (r) {
       if (!r || !r.ok) { setLoginMsg(r && r.msg || NET_MSG); $('upw').value = ''; $('upw').focus(); return; }
       state.token = r.token; state.name = r.name;
@@ -741,7 +740,7 @@ function deriveKey(id, pw, salt, iter) {
       setLoginMsg('이어서 여는 중…', true);
       loadList().then(function (ok) { if (ok) showApp(); }).catch(function () { showLogin(''); });
     } else {
-      $('uid').focus();
+      $('upw').focus();
     }
     // 폴더가 바뀌면 열려 있는 화면도 스스로 바뀌게
     setInterval(quietCheck, Math.max(1, Number(BOOT.auto) || 20) * 1000);
