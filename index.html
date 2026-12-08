@@ -2,9 +2,9 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LrEez6jDJHh/yMyAkRKwERKbh1WLkOEGruNqtGAdaDs=' 'sha256-g6jb6wx2JDyPDtAeoDsNKQzHpj5JfOriLhvNzuQ2bEE=' 'sha256-tTZNyk7VRGQJsyf504tn179DUeIlOy7Kl4H66zWdfok='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FK+ydkxnk0QzVqG9fK2cfx7C03LGcr4NnAEvw3F9/FI=' 'sha256-g6jb6wx2JDyPDtAeoDsNKQzHpj5JfOriLhvNzuQ2bEE=' 'sha256-V3qHKh12vocra2JTmXWfi1sa34ZuoxiCgueNXafxsq0='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="wh-version" content="1.5.3">
+<meta name="wh-version" content="1.5.4">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -67,8 +67,8 @@
   .pubbtn:hover { background: #EEF2F7; }
   .pubbtn.wait { border-color: var(--line); color: var(--muted); cursor: default; pointer-events: none; }
   .pubnote { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); text-align: center; white-space: pre-line; overflow-wrap: anywhere; }
-  .lfoot { margin: 14px 0 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
-  .lfoot .ver { float: right; margin-left: 8px; color: #94A3B8; }
+  /* 맨 아래: 판 번호만 작게(2026-12-08 사장님 요청으로 안내 글을 뺌) */
+  .lfoot { margin: 10px 0 0; font-size: 12px; line-height: 1.2; text-align: right; color: #94A3B8; }
 
   /* 창고 화면 */
   .top { background: var(--navy); color: #fff; }
@@ -180,7 +180,7 @@
       <a id="pubBtn" class="btn pubbtn" rel="noopener noreferrer"></a>
       <p id="pubNote" class="pubnote"></p>
     </div>
-    <p class="lfoot">비밀번호는 관리자에게 받으세요. 다 쓰면 [로그아웃]을 눌러 주세요. <span id="lgVer" class="ver"></span></p>
+    <p class="lfoot"><span id="lgVer" class="ver"></span></p>
   </div>
 </div>
 
@@ -216,7 +216,7 @@
 
 <div id="toast" role="status" hidden></div>
 
-<script>var BOOT = {"ok":true,"pre":true,"ready":true,"ver":"1.5.3","name":"DSK - EAN","salt":"dsk-warehouse-v1:","iter":200000,"auto":20,"pubLabel":"TeamViewer 원격 설치"};</script>
+<script>var BOOT = {"ok":true,"pre":true,"ready":true,"ver":"1.5.4","name":"DSK - EAN","salt":"dsk-warehouse-v1:","iter":200000,"auto":20,"pubLabel":"TeamViewer 원격 설치"};</script>
 <script>
 /* 로그인 화면과 계정 창이 같이 쓰는 계산 (build.js 가 두 화면에 그대로 넣음)
    - normText: 한글 상태로 친 글자를 같은 자판 위치의 영문으로 바꾸고 소문자로 (한/영·대소문자 때문에 틀리지 않게)
@@ -919,7 +919,7 @@ function deriveKey(id, pw, salt, iter) {
   });
   $('btnOut').addEventListener('click', function () {
     var t = state.token;
-    showLogin('로그아웃했습니다.', true);
+    showLogin('', true);                 // 나갔다는 알림 글은 2026-12-08 사장님 요청으로 뺌(로그인 화면으로 돌아가는 것으로 충분)
     if (t) call('apiLogout', t).catch(function () { /* 이미 화면에서는 나갔음 */ });
   });
   document.addEventListener('keydown', function (ev) {
@@ -947,10 +947,10 @@ function deriveKey(id, pw, salt, iter) {
       if (asPage) a.setAttribute('target', '_blank'); else a.removeAttribute('target');
       a.removeAttribute('aria-disabled');
       a.className = 'btn pubbtn';
-      // 둘째 줄: 파일 이름 · 크기 (크기의 숫자와 단위가 줄 끝에서 갈라지지 않게 붙여 둠)
-      var detail = [p.name || '', fmtSize(p.size).replace(' ', ' ')].filter(function (s) { return !!s; }).join(' · ');
-      $('pubNote').textContent = '비밀번호 없이 받을 수 있습니다' + (detail ? '\n' + detail : '') +
-        (asPage ? '\n누르면 새 탭에 구글의 바이러스 검사 안내가 열립니다. 거기서 [무시하고 다운로드]를 눌러 주세요.' : '');
+      // 단추 아래의 설명 글(비밀번호 없이 받을 수 있음 · 파일 이름과 크기 · 구글 안내에서 무엇을 누를지)은 2026-12-08 사장님 요청으로 뺌.
+      // 무엇을 누르면 되는지는 단추를 누를 때 잠깐 뜨는 알림으로만 알려 준다(아래 pubBtn click).
+      $('pubNote').textContent = '';
+      $('pubNote').hidden = true;
       box.hidden = false;
     } else if (BOOT && BOOT.pre && BOOT.pubLabel) {
       a.textContent = BOOT.pubLabel;
@@ -958,6 +958,7 @@ function deriveKey(id, pw, salt, iter) {
       a.setAttribute('aria-disabled', 'true');
       a.className = 'btn pubbtn wait';
       $('pubNote').textContent = '준비 중입니다. 잠시만 기다려 주세요…';
+      $('pubNote').hidden = false;
       box.hidden = false;
     } else {
       box.hidden = true;
