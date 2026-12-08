@@ -2,9 +2,9 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TNuGi/Yv/UM6rYo4ANgOr8R+QiDHIiAfxM6u0i+8nJs=' 'sha256-g6jb6wx2JDyPDtAeoDsNKQzHpj5JfOriLhvNzuQ2bEE=' 'sha256-X6B/2u0g12A/jz6ujMwgHf+tzH7XjlZ3H63A4f9sg1A='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Q0WlwUBK8UeX02ioyes7HgeIPOI3U5XedJx7OOpqvyg=' 'sha256-g6jb6wx2JDyPDtAeoDsNKQzHpj5JfOriLhvNzuQ2bEE=' 'sha256-tTZNyk7VRGQJsyf504tn179DUeIlOy7Kl4H66zWdfok='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="wh-version" content="1.5.1">
+<meta name="wh-version" content="1.5.2">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -208,7 +208,7 @@
 
 <div id="toast" role="status" hidden></div>
 
-<script>var BOOT = {"ok":true,"pre":true,"ready":true,"ver":"1.5.1","name":"DSK - EAN","salt":"dsk-warehouse-v1:","iter":200000,"auto":20,"pubLabel":"TeamViewer 원격 설치"};</script>
+<script>var BOOT = {"ok":true,"pre":true,"ready":true,"ver":"1.5.2","name":"DSK - EAN","salt":"dsk-warehouse-v1:","iter":200000,"auto":20,"pubLabel":"TeamViewer 원격 설치"};</script>
 <script>
 /* 로그인 화면과 계정 창이 같이 쓰는 계산 (build.js 가 두 화면에 그대로 넣음)
    - normText: 한글 상태로 친 글자를 같은 자판 위치의 영문으로 바꾸고 소문자로 (한/영·대소문자 때문에 틀리지 않게)
@@ -391,7 +391,7 @@ function deriveKey(id, pw, salt, iter) {
   var WAIT_SCALE = Number(document.body.getAttribute('data-wait-scale')) || 1;       // 시험에서만 줄여 씀
   var PLAN = {
     boot: [20000, 3, 4000], apiLogin: [25000, 3, 5000], apiLogout: [10000, 1, 0],
-    apiList: [30000, 3, 6000], apiOpen: [30000, 3, 6000], apiSearch: [50000, 2, 20000]      // 내용 찾기는 원래 오래 걸릴 수 있어 넉넉히
+    apiList: [30000, 3, 6000], apiOpen: [30000, 3, 4500], apiSearch: [50000, 2, 20000]      // 내용 찾기는 원래 오래 걸릴 수 있어 넉넉히. [받기]는 사람이 기다리므로 조금 더 일찍 하나 더 보냄
   };
   function sendOne(fn, args, ctls) {
     return new Promise(function (resolve, reject) {
@@ -498,7 +498,8 @@ function deriveKey(id, pw, salt, iter) {
   function keep(token) {
     try { if (token) sessionStorage.setItem('wh_t', token); else sessionStorage.removeItem('wh_t'); } catch (e) { /* 저장을 못 해도 됨 */ }
   }
-  function safeUrl(u) { return typeof u === 'string' && u.indexOf('https://drive.google.com/') === 0 ? u : ''; }
+  // 서버가 준 주소라도 구글 드라이브의 주소일 때만 쓴다(내려받기 주소는 drive.usercontent.google.com, 보기 주소는 drive.google.com)
+  function safeUrl(u) { return typeof u === 'string' && (u.indexOf('https://drive.google.com/') === 0 || u.indexOf('https://drive.usercontent.google.com/') === 0) ? u : ''; }
 
   /* ── 화면 바꾸기 ── */
   function showLogin(msg, info) {
