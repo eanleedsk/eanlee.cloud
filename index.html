@@ -2,9 +2,9 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nQw0KccxbgpXz1EXUkaOnhLrBAsbvC/Y/XSCNA6l8fU=' 'sha256-g6jb6wx2JDyPDtAeoDsNKQzHpj5JfOriLhvNzuQ2bEE=' 'sha256-DDptGm0ehO1OZlpcb+mYl+SY5TQYK/e88KZnZotOKbM='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TNuGi/Yv/UM6rYo4ANgOr8R+QiDHIiAfxM6u0i+8nJs=' 'sha256-g6jb6wx2JDyPDtAeoDsNKQzHpj5JfOriLhvNzuQ2bEE=' 'sha256-X6B/2u0g12A/jz6ujMwgHf+tzH7XjlZ3H63A4f9sg1A='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="wh-version" content="1.5.0">
+<meta name="wh-version" content="1.5.1">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -208,7 +208,7 @@
 
 <div id="toast" role="status" hidden></div>
 
-<script>var BOOT = {"ok":true,"pre":true,"ready":true,"ver":"1.5.0","name":"DSK - EAN","salt":"dsk-warehouse-v1:","iter":200000,"auto":20,"pubLabel":"TeamViewer 원격 설치"};</script>
+<script>var BOOT = {"ok":true,"pre":true,"ready":true,"ver":"1.5.1","name":"DSK - EAN","salt":"dsk-warehouse-v1:","iter":200000,"auto":20,"pubLabel":"TeamViewer 원격 설치"};</script>
 <script>
 /* 로그인 화면과 계정 창이 같이 쓰는 계산 (build.js 가 두 화면에 그대로 넣음)
    - normText: 한글 상태로 친 글자를 같은 자판 위치의 영문으로 바꾸고 소문자로 (한/영·대소문자 때문에 틀리지 않게)
@@ -789,18 +789,51 @@ function deriveKey(id, pw, salt, iter) {
         화면이 나오는 주소라 이 탭에서 가면 창고 화면이 바뀌어 버린다. 그래서 누르는 순간 새 탭을 미리 열어 두고(팝업 차단에 안 걸림),
         답이 오면 그 탭을 그 주소로 보낸다. 실패하면 그 탭을 닫는다. 새 탭이 막혀 있으면 예전처럼 단추를 한 번 더 누르게 안내한다.
      구글 안 화면(IN_GOOGLE)은 구글의 틀 안이라 예전 방식 그대로 둔다. 어느 경우든 [내려받기]·[미리 보기] 단추는 남아 다시 받을 수 있다. */
+  /* 구글 드라이브가 파일 대신 화면을 먼저 내보내는 경우 (2026-12-08 실제 구글에서 확인):
+     - 실행 파일(.exe 등): "바이러스 검사 경고 - 실행 파일이므로 컴퓨터를 손상시킬 수 있습니다" 화면이 뜨고, 거기서 [무시하고 다운로드]를 눌러야 받아진다(33MB .exe 로 확인).
+     - 큰 파일(100MB 쯤부터): "바이러스를 검사할 수 없음" 확인 화면.   - 구글 문서: 내려받기가 아니라 문서 화면.
+     이 확인 화면은 구글이 받는 사람에게 보여 주는 안내라서 건너뛰지 않는다(사장님: "바이러스 검사는 하고"). 화면이 나오는 주소이므로 새 탭에서 연다. */
   var BIG_FILE = 99 * 1048576;
+  var RUN_EXT = ['exe', 'msi', 'bat', 'cmd', 'com', 'scr', 'pif', 'dll', 'jar', 'apk', 'ps1', 'vbs', 'vbe', 'jse', 'wsf', 'hta', 'reg', 'lnk', 'sh', 'dmg', 'pkg', 'deb', 'rpm'];
+  function opensAsPage(name, mime, size) {
+    var m = /\.([A-Za-z0-9]{1,5})$/.exec(String(name || ''));
+    return /^application\/vnd\.google-apps\./.test(String(mime || '')) || (Number(size) || 0) >= BIG_FILE || (!!m && RUN_EXT.indexOf(m[1].toLowerCase()) >= 0);
+  }
   function closeTab(tab) { if (tab) { try { tab.close(); } catch (e) { /* 이미 닫힘 */ } } }
+  /* 누르는 순간 미리 여는 새 탭. 안내 글과 [이 탭 닫기]를 적어 둔다(이 글은 구글 화면이 뜨면 그 화면으로 바뀐다) */
+  function openWaitTab() {
+    var tab = null;
+    try { tab = window.open('', '_blank'); } catch (e) { tab = null; }
+    if (!tab) return null;
+    try {
+      tab.opener = null;
+      var d = tab.document, h = d.createElement('p'), s = d.createElement('p'), b = d.createElement('button');
+      d.title = '내려받기 준비 중';
+      d.body.style.cssText = 'margin:0;padding:48px 24px;background:#F8FAFC;color:#0F172A;text-align:center;font:16px/1.7 Pretendard,"Malgun Gothic",system-ui,sans-serif';
+      h.textContent = '파일을 여는 중입니다…';
+      h.style.cssText = 'margin:0 0 10px;font-size:19px;font-weight:700';
+      s.textContent = '구글의 확인 화면이 나오면 [무시하고 다운로드]를 눌러 주세요. 내려받기가 시작됐으면 이 탭은 닫아도 됩니다.';
+      s.style.cssText = 'margin:0 auto 22px;max-width:460px;color:#475569';
+      b.type = 'button';
+      b.textContent = '이 탭 닫기';
+      b.style.cssText = 'min-height:42px;padding:0 20px;border:1px solid #CBD5E1;border-radius:10px;background:#fff;color:#0A2540;font:inherit;font-weight:700;cursor:pointer';
+      b.addEventListener('click', function () { closeTab(tab); });
+      d.body.appendChild(h); d.body.appendChild(s); d.body.appendChild(b);
+    } catch (e) { /* 글을 못 적어도 됨 */ }
+    return tab;
+  }
+  /* 새 탭이 구글 화면으로 바뀌지 않았으면(= 내려받기가 바로 시작돼 안내 글만 남음) 잠시 뒤 닫는다.
+     구글 화면이 떠 있으면 다른 곳의 화면이라 주소를 읽을 수 없어 오류가 나고, 그때는 그대로 둔다 */
+  function closeIfIdle(tab) {
+    setTimeout(function () {
+      try { if (!tab.closed && String(tab.location.href) === 'about:blank') closeTab(tab); } catch (e) { /* 구글 화면이 떠 있음 */ }
+    }, Math.max(1500, 20000 * WAIT_SCALE));
+  }
   function openFile(f) {
     if (state.opening[f.id]) return;
     var t = state.token, tab = null;
-    var asPage = /^application\/vnd\.google-apps\./.test(f.m || '') || (Number(f.s) || 0) >= BIG_FILE;       // ② 화면이 나오는 주소로 가게 될 파일
-    if (!IN_GOOGLE && asPage) {
-      try { tab = window.open('', '_blank'); } catch (e) { tab = null; }
-      if (tab) {
-        try { tab.opener = null; tab.document.title = '여는 중…'; tab.document.body.textContent = '파일을 여는 중입니다. 잠시만 기다려 주세요…'; } catch (e) { /* 글을 못 적어도 됨 */ }
-      }
-    }
+    var asPage = opensAsPage(f.n, f.m, f.s);               // ② 화면이 나오는 주소로 가게 될 파일
+    if (!IN_GOOGLE && asPage) tab = openWaitTab();
     state.opening[f.id] = true;
     redrawAct(f);
     call('apiOpen', t, f.id).then(function (r) {
@@ -822,7 +855,8 @@ function deriveKey(id, pw, salt, iter) {
       if (asPage || !down) {
         var sent = false;
         if (tab) { try { tab.location.replace(down || view); sent = true; } catch (e) { sent = false; } }
-        toast(sent ? (down ? '새 탭에서 내려받기를 엽니다. 큰 파일은 구글 확인 화면에서 한 번 더 눌러야 합니다.' : '새 탭에서 열었습니다.')
+        if (sent && down) closeIfIdle(tab);
+        toast(sent ? (down ? '새 탭에서 엽니다. 구글의 확인 화면이 나오면 [무시하고 다운로드]를 눌러 주세요.' : '새 탭에서 열었습니다.')
                    : '새 탭이 막혀 있습니다. [' + (down ? '내려받기' : '열기') + ']를 눌러 주세요.', !sent);
         return;
       }
@@ -858,7 +892,8 @@ function deriveKey(id, pw, salt, iter) {
   $('lform').addEventListener('submit', doLogin);
   $('pubBtn').addEventListener('click', function (ev) {
     if (!this.getAttribute('href')) { ev.preventDefault(); return; }       // 아직 준비 중
-    toast('내려받기를 시작합니다. 받은 파일을 열어 실행해 주세요.');
+    toast(this.getAttribute('target') === '_blank' ? '새 탭에 구글의 안내 화면이 열립니다. [무시하고 다운로드]를 누른 뒤, 받은 파일을 실행해 주세요.'
+                                                    : '내려받기를 시작합니다. 받은 파일을 열어 실행해 주세요.');
   });
   $('showPw').addEventListener('change', function () { $('upw').classList.toggle('secret', !this.checked); });
   $('q').addEventListener('input', function () { state.q = this.value; state.shown = PAGE; render(); });
@@ -898,12 +933,15 @@ function deriveKey(id, pw, salt, iter) {
     if (url) {
       a.textContent = p.label || '받기';
       a.setAttribute('href', url);
-      if ((Number(p.size) || 0) >= BIG_FILE) a.setAttribute('target', '_blank'); else a.removeAttribute('target');      // 큰 파일은 구글 확인 화면이 뜨므로 새 탭에서
+      // 실행 파일(.exe) · 큰 파일은 구글이 바이러스 검사 안내 화면을 먼저 보여 준다 -> 로그인 화면이 바뀌지 않게 새 탭에서 열고, 무엇을 누르면 되는지 적어 둔다
+      var asPage = opensAsPage(p.name, '', p.size);
+      if (asPage) a.setAttribute('target', '_blank'); else a.removeAttribute('target');
       a.removeAttribute('aria-disabled');
       a.className = 'btn pubbtn';
       // 둘째 줄: 파일 이름 · 크기 (크기의 숫자와 단위가 줄 끝에서 갈라지지 않게 붙여 둠)
       var detail = [p.name || '', fmtSize(p.size).replace(' ', ' ')].filter(function (s) { return !!s; }).join(' · ');
-      $('pubNote').textContent = '비밀번호 없이 받을 수 있습니다' + (detail ? '\n' + detail : '');
+      $('pubNote').textContent = '비밀번호 없이 받을 수 있습니다' + (detail ? '\n' + detail : '') +
+        (asPage ? '\n누르면 새 탭에 구글의 바이러스 검사 안내가 열립니다. 거기서 [무시하고 다운로드]를 눌러 주세요.' : '');
       box.hidden = false;
     } else if (BOOT && BOOT.pre && BOOT.pubLabel) {
       a.textContent = BOOT.pubLabel;
