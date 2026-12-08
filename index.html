@@ -2,9 +2,9 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-skxUR4JTYCtK1lY4Oy1E+/9Zd5f+pmOB77sK59f1a/c=' 'sha256-g6jb6wx2JDyPDtAeoDsNKQzHpj5JfOriLhvNzuQ2bEE=' 'sha256-/diZmzJTIqS4luwbXqUcBqYSxbOPUx6YmvQdeOcvw3A='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nQw0KccxbgpXz1EXUkaOnhLrBAsbvC/Y/XSCNA6l8fU=' 'sha256-g6jb6wx2JDyPDtAeoDsNKQzHpj5JfOriLhvNzuQ2bEE=' 'sha256-DDptGm0ehO1OZlpcb+mYl+SY5TQYK/e88KZnZotOKbM='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="wh-version" content="1.4.2">
+<meta name="wh-version" content="1.5.0">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -53,6 +53,12 @@
   #btnIn { width: 100%; min-height: 48px; font-size: 16px; }
   .msg { min-height: 22px; margin: 12px 0 0; font-size: 14px; color: var(--rose); }
   .msg.info { color: var(--muted); }
+  /* 비밀번호 없이 받는 단추(로그인 칸 아래) */
+  .pub { margin: 14px 0 0; padding-top: 16px; border-top: 1px solid var(--line); }
+  .pubbtn { width: 100%; min-height: 46px; border: 1.5px solid var(--navy); background: #fff; color: var(--navy); font-size: 15px; font-weight: 700; text-decoration: none; }
+  .pubbtn:hover { background: #EEF2F7; }
+  .pubbtn.wait { border-color: var(--line); color: var(--muted); cursor: default; pointer-events: none; }
+  .pubnote { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); text-align: center; white-space: pre-line; overflow-wrap: anywhere; }
   .lfoot { margin: 14px 0 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
   .lfoot .ver { float: right; margin-left: 8px; color: #94A3B8; }
 
@@ -161,6 +167,11 @@
       <button id="btnIn" class="btn primary" type="submit">로그인</button>
       <p id="lmsg" class="msg" role="alert"></p>
     </form>
+    <!-- 비밀번호 없이 받는 단추(2026-12-08 사장님 요청: 원격 지원 파일). 창고가 알려 준 파일이 있을 때만 보임 -->
+    <div id="pubBox" class="pub" hidden>
+      <a id="pubBtn" class="btn pubbtn" rel="noopener noreferrer"></a>
+      <p id="pubNote" class="pubnote"></p>
+    </div>
     <p class="lfoot">비밀번호는 관리자에게 받으세요. 다 쓰면 [로그아웃]을 눌러 주세요. <span id="lgVer" class="ver"></span></p>
   </div>
 </div>
@@ -197,7 +208,7 @@
 
 <div id="toast" role="status" hidden></div>
 
-<script>var BOOT = {"ok":true,"pre":true,"ready":true,"ver":"1.4.2","name":"DSK - EAN","salt":"dsk-warehouse-v1:","iter":200000,"auto":20};</script>
+<script>var BOOT = {"ok":true,"pre":true,"ready":true,"ver":"1.5.0","name":"DSK - EAN","salt":"dsk-warehouse-v1:","iter":200000,"auto":20,"pubLabel":"TeamViewer 원격 설치"};</script>
 <script>
 /* 로그인 화면과 계정 창이 같이 쓰는 계산 (build.js 가 두 화면에 그대로 넣음)
    - normText: 한글 상태로 친 글자를 같은 자판 위치의 영문으로 바꾸고 소문자로 (한/영·대소문자 때문에 틀리지 않게)
@@ -845,6 +856,10 @@ function deriveKey(id, pw, salt, iter) {
 
   /* ── 이벤트 ── */
   $('lform').addEventListener('submit', doLogin);
+  $('pubBtn').addEventListener('click', function (ev) {
+    if (!this.getAttribute('href')) { ev.preventDefault(); return; }       // 아직 준비 중
+    toast('내려받기를 시작합니다. 받은 파일을 열어 실행해 주세요.');
+  });
   $('showPw').addEventListener('change', function () { $('upw').classList.toggle('secret', !this.checked); });
   $('q').addEventListener('input', function () { state.q = this.value; state.shown = PAGE; render(); });
   $('q').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); deepSearch(); } });
@@ -873,6 +888,33 @@ function deriveKey(id, pw, salt, iter) {
     $('lgName').textContent = BOOT.name;
     $('whName').textContent = BOOT.name;
     $('lgVer').textContent = BOOT.ver ? 'v' + BOOT.ver : '';        // 어느 판이 올라가 있는지 눈으로 볼 수 있게
+    paintPub();
+  }
+  /* 비밀번호 없이 받는 단추 (2026-12-08 사장님 요청: 로그인 화면에서 원격 지원 파일을 바로 받게).
+     창고가 알려 준 내려받기 주소로 가는 보통의 링크다 - 서버를 거치지 않으므로 누르면 바로 내려받기가 시작된다.
+     창고의 답을 기다리는 동안에는(화면 파일에 미리 넣어 둔 이름만 아는 상태) 단추 자리를 '준비 중'으로 먼저 보여 준다. */
+  function paintPub() {
+    var box = $('pubBox'), a = $('pubBtn'), p = BOOT && BOOT.pub, url = p ? safeUrl(p.down) : '';
+    if (url) {
+      a.textContent = p.label || '받기';
+      a.setAttribute('href', url);
+      if ((Number(p.size) || 0) >= BIG_FILE) a.setAttribute('target', '_blank'); else a.removeAttribute('target');      // 큰 파일은 구글 확인 화면이 뜨므로 새 탭에서
+      a.removeAttribute('aria-disabled');
+      a.className = 'btn pubbtn';
+      // 둘째 줄: 파일 이름 · 크기 (크기의 숫자와 단위가 줄 끝에서 갈라지지 않게 붙여 둠)
+      var detail = [p.name || '', fmtSize(p.size).replace(' ', ' ')].filter(function (s) { return !!s; }).join(' · ');
+      $('pubNote').textContent = '비밀번호 없이 받을 수 있습니다' + (detail ? '\n' + detail : '');
+      box.hidden = false;
+    } else if (BOOT && BOOT.pre && BOOT.pubLabel) {
+      a.textContent = BOOT.pubLabel;
+      a.removeAttribute('href'); a.removeAttribute('target');
+      a.setAttribute('aria-disabled', 'true');
+      a.className = 'btn pubbtn wait';
+      $('pubNote').textContent = '준비 중입니다. 잠시만 기다려 주세요…';
+      box.hidden = false;
+    } else {
+      box.hidden = true;
+    }
   }
   function start() {
     paintBoot();
