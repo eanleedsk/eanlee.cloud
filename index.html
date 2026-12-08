@@ -2,9 +2,9 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-X9LL1dIDzxUUWy6k869o0/MNXqc16PEhSYlYxiu+WRw=' 'sha256-g6jb6wx2JDyPDtAeoDsNKQzHpj5JfOriLhvNzuQ2bEE=' 'sha256-5u0ocvqHyEGl1w6os8T4ZrmC1Kto/0R+TlADeGjqB5c='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-skxUR4JTYCtK1lY4Oy1E+/9Zd5f+pmOB77sK59f1a/c=' 'sha256-g6jb6wx2JDyPDtAeoDsNKQzHpj5JfOriLhvNzuQ2bEE=' 'sha256-/diZmzJTIqS4luwbXqUcBqYSxbOPUx6YmvQdeOcvw3A='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="wh-version" content="1.4.1">
+<meta name="wh-version" content="1.4.2">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -197,7 +197,7 @@
 
 <div id="toast" role="status" hidden></div>
 
-<script>var BOOT = {"ok":true,"pre":true,"ready":true,"ver":"1.4.1","name":"DSK - EAN","salt":"dsk-warehouse-v1:","iter":200000,"auto":20};</script>
+<script>var BOOT = {"ok":true,"pre":true,"ready":true,"ver":"1.4.2","name":"DSK - EAN","salt":"dsk-warehouse-v1:","iter":200000,"auto":20};</script>
 <script>
 /* 로그인 화면과 계정 창이 같이 쓰는 계산 (build.js 가 두 화면에 그대로 넣음)
    - normText: 한글 상태로 친 글자를 같은 자판 위치의 영문으로 바꾸고 소문자로 (한/영·대소문자 때문에 틀리지 않게)
@@ -771,15 +771,32 @@ function deriveKey(id, pw, salt, iter) {
     }
   }
 
+  /* [받기]를 누르면 바로 내려받기까지 간다 (2026-12-08 사장님 요청: 예전에는 [받기] 뒤에 [내려받기]를 한 번 더 눌러야 했음).
+     서버가 파일을 여는 데 몇 초 걸리고, 브라우저는 '누른 순간'이 아닌 때에 새 창을 띄우면 막으므로 두 가지로 나눈다.
+     ① 보통 파일: 답이 오면 이 탭에서 내려받기 주소로 간다. 내려받기는 화면을 바꾸지 않으므로 창고 화면은 그대로 남고, 팝업 차단에도 걸리지 않는다.
+     ② 큰 파일(100MB 쯤부터 - 구글이 '바이러스 검사를 할 수 없음' 확인 화면을 먼저 띄움)과 구글 문서(내려받기가 아니라 열기):
+        화면이 나오는 주소라 이 탭에서 가면 창고 화면이 바뀌어 버린다. 그래서 누르는 순간 새 탭을 미리 열어 두고(팝업 차단에 안 걸림),
+        답이 오면 그 탭을 그 주소로 보낸다. 실패하면 그 탭을 닫는다. 새 탭이 막혀 있으면 예전처럼 단추를 한 번 더 누르게 안내한다.
+     구글 안 화면(IN_GOOGLE)은 구글의 틀 안이라 예전 방식 그대로 둔다. 어느 경우든 [내려받기]·[미리 보기] 단추는 남아 다시 받을 수 있다. */
+  var BIG_FILE = 99 * 1048576;
+  function closeTab(tab) { if (tab) { try { tab.close(); } catch (e) { /* 이미 닫힘 */ } } }
   function openFile(f) {
     if (state.opening[f.id]) return;
-    var t = state.token;
+    var t = state.token, tab = null;
+    var asPage = /^application\/vnd\.google-apps\./.test(f.m || '') || (Number(f.s) || 0) >= BIG_FILE;       // ② 화면이 나오는 주소로 가게 될 파일
+    if (!IN_GOOGLE && asPage) {
+      try { tab = window.open('', '_blank'); } catch (e) { tab = null; }
+      if (tab) {
+        try { tab.opener = null; tab.document.title = '여는 중…'; tab.document.body.textContent = '파일을 여는 중입니다. 잠시만 기다려 주세요…'; } catch (e) { /* 글을 못 적어도 됨 */ }
+      }
+    }
     state.opening[f.id] = true;
     redrawAct(f);
     call('apiOpen', t, f.id).then(function (r) {
-      if (state.token !== t) return;
+      if (state.token !== t) { closeTab(tab); return; }
       delete state.opening[f.id];
       if (!r || !r.ok) {
+        closeTab(tab);
         if (r && r.code === 'auth') { onAuthLost(r); return; }
         toast(r && r.msg || NET_MSG, true);
         redrawAct(f);
@@ -787,10 +804,21 @@ function deriveKey(id, pw, salt, iter) {
         return;
       }
       var down = safeUrl(r.down), view = safeUrl(r.view);
-      if (!view) { toast(NET_MSG, true); redrawAct(f); return; }
+      if (!view) { closeTab(tab); toast(NET_MSG, true); redrawAct(f); return; }
       state.open[f.id] = { down: down, view: view, min: r.min, until: Date.now() + r.min * 60000 - 20000 };
       redrawAct(f);
+      if (IN_GOOGLE) return;
+      if (asPage || !down) {
+        var sent = false;
+        if (tab) { try { tab.location.replace(down || view); sent = true; } catch (e) { sent = false; } }
+        toast(sent ? (down ? '새 탭에서 내려받기를 엽니다. 큰 파일은 구글 확인 화면에서 한 번 더 눌러야 합니다.' : '새 탭에서 열었습니다.')
+                   : '새 탭이 막혀 있습니다. [' + (down ? '내려받기' : '열기') + ']를 눌러 주세요.', !sent);
+        return;
+      }
+      toast('내려받기를 시작합니다. 시작되지 않으면 [내려받기]를 눌러 주세요.');
+      window.location.assign(down);
     }).catch(function () {
+      closeTab(tab);
       if (state.token !== t) return;
       delete state.opening[f.id];
       toast(NET_MSG, true);
