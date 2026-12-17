@@ -2,9 +2,9 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FK+ydkxnk0QzVqG9fK2cfx7C03LGcr4NnAEvw3F9/FI=' 'sha256-g6jb6wx2JDyPDtAeoDsNKQzHpj5JfOriLhvNzuQ2bEE=' 'sha256-V3qHKh12vocra2JTmXWfi1sa34ZuoxiCgueNXafxsq0='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ei5RIlf/wlSta7RNzQpLKkMVyiBmF3jYAmsnCQkZhvA=' 'sha256-g6jb6wx2JDyPDtAeoDsNKQzHpj5JfOriLhvNzuQ2bEE=' 'sha256-7fDZnKKSwrfYaj1Wi2yBfb5kV21wHdMAw6HVKn0PXEI='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="wh-version" content="1.5.4">
+<meta name="wh-version" content="1.6.0">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -92,6 +92,18 @@
   #qClear:hover { background: #F1F5F9; }
   #btnDeep { min-height: 52px; border-radius: 12px; }
 
+  /* 첫 화면의 카테고리 카드 */
+  .home { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin: 20px 0 0; }
+  .cat { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 190px; padding: 22px 14px 18px;
+         border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: 0 1px 2px rgba(15, 23, 42, .05); color: var(--navy); text-align: center; }
+  .cat:hover { border-color: var(--accent); box-shadow: 0 6px 18px rgba(15, 23, 42, .10); }
+  .cat .cico { position: relative; width: 78px; height: 56px; margin-top: 10px; border-radius: 4px 10px 10px 10px; background: var(--accent); }
+  .cat .cico::before { content: ""; position: absolute; left: 0; top: -11px; width: 34px; height: 14px; border-radius: 8px 8px 0 0; background: var(--accent); }
+  .cat.all .cico, .cat.all .cico::before { background: var(--navy); }
+  .cat .cname { font-size: 17px; font-weight: 700; line-height: 1.3; word-break: break-all; }
+  .cat .ccnt { margin-top: -8px; font-size: 13px; color: var(--muted); }
+  @media (max-width: 480px) { .home { grid-template-columns: repeat(2, 1fr); gap: 10px; } .cat { min-height: 150px; } .cat .cico { width: 60px; height: 43px; } .cat .cico::before { width: 26px; height: 11px; top: -9px; } .cat .cname { font-size: 15px; } }
+  .chipb.back { border-color: var(--navy); color: var(--navy); font-weight: 700; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 6px; }
   .chipb { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: #334155; font-weight: 600; font-size: 14px; }
   .chipb:hover { border-color: #CBD5E1; background: #F1F5F9; }
@@ -197,8 +209,10 @@
       </div>
       <button id="btnDeep" class="btn navy" type="button" title="문서 안에 적힌 글자까지 찾습니다 (Enter)">내용까지 찾기</button>
     </div>
+    <!-- 첫 화면: 카테고리 카드(2026-12-17 사장님 요청). 맨 위 폴더마다 카드 하나, 누르면 그 안의 파일 목록 -->
+    <div id="home" class="home" hidden></div>
     <div id="chips" class="chips"></div>
-    <div class="bar">
+    <div id="bar" class="bar">
       <span id="count"></span>
       <span id="deepNote" class="deepnote" hidden></span>
       <span class="sp"></span>
@@ -216,7 +230,7 @@
 
 <div id="toast" role="status" hidden></div>
 
-<script>var BOOT = {"ok":true,"pre":true,"ready":true,"ver":"1.5.4","name":"DSK - EAN","salt":"dsk-warehouse-v1:","iter":200000,"auto":20,"pubLabel":"TeamViewer 원격 설치"};</script>
+<script>var BOOT = {"ok":true,"pre":true,"ready":true,"ver":"1.6.0","name":"DSK - EAN","salt":"dsk-warehouse-v1:","iter":200000,"auto":20,"pubLabel":"TeamViewer 원격 설치"};</script>
 <script>
 /* 로그인 화면과 계정 창이 같이 쓰는 계산 (build.js 가 두 화면에 그대로 넣음)
    - normText: 한글 상태로 친 글자를 같은 자판 위치의 영문으로 바꾸고 소문자로 (한/영·대소문자 때문에 틀리지 않게)
@@ -376,7 +390,7 @@ function deriveKey(id, pw, salt, iter) {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var PAGE = 100;                         // 한 번에 보여 주는 줄 수
-  var state = { token: '', name: '', files: [], cats: [], sig: '', cat: '', q: '', sort: 'new', deep: null, deepQ: '', open: {}, opening: {}, fold: {}, shown: PAGE, busy: false, checking: false };      // fold = 접어 둔 폴더
+  var state = { token: '', name: '', files: [], cats: [], sig: '', cat: '', q: '', sort: 'new', deep: null, deepQ: '', open: {}, opening: {}, fold: {}, shown: PAGE, busy: false, checking: false, home: true };      // home = 첫 화면(카테고리 카드)을 보는 중 //      // fold = 접어 둔 폴더
   var KIND = {
     app: ['exe', 'msi', 'zip', '7z', 'rar', 'bat', 'cmd', 'iso', 'apk', 'dmg', 'pkg'],
     doc: ['pdf', 'ppt', 'pptx', 'doc', 'docx', 'xls', 'xlsx', 'hwp', 'hwpx', 'txt', 'csv', 'sheet', 'slide', 'gdoc'],
@@ -511,7 +525,7 @@ function deriveKey(id, pw, salt, iter) {
 
   /* ── 화면 바꾸기 ── */
   function showLogin(msg, info) {
-    state.token = ''; state.files = []; state.cats = []; state.sig = ''; state.open = {}; state.opening = {}; state.fold = {}; state.deep = null; state.q = ''; state.cat = ''; state.shown = PAGE;
+    state.token = ''; state.files = []; state.cats = []; state.sig = ''; state.open = {}; state.opening = {}; state.fold = {}; state.deep = null; state.q = ''; state.cat = ''; state.shown = PAGE; state.home = true;
     keep('');
     // 화면 뒤에 파일 이름이 남지 않게 모두 지움(여럿이 쓰는 PC 대비)
     $('list').textContent = ''; $('chips').textContent = ''; $('count').textContent = ''; $('q').value = ''; $('whoName').textContent = '';
@@ -636,11 +650,38 @@ function deriveKey(id, pw, salt, iter) {
     var ts = terms(), now = Date.now();
     var hits = state.files.filter(function (f) { return matches(f, ts); });
 
-    // 종류 단추
-    var chips = $('chips');
-    chips.textContent = '';
     var names = state.cats.slice();
     if (state.files.some(function (f) { return f.c === '기타'; }) && names.indexOf('기타') < 0) names.push('기타');
+
+    // 첫 화면: 카테고리 카드(2026-12-17 사장님 요청). 찾는 말을 넣으면 바로 전체 목록에서 찾고, 지우면 다시 카드로 돌아옴
+    var atHome = state.home && !ts.length && !deepOn();
+    $('home').hidden = !atHome; $('chips').hidden = atHome; $('bar').hidden = atHome; $('list').hidden = atHome;
+    $('qClear').hidden = !state.q;
+    if (atHome) {
+      var home = $('home');
+      home.textContent = '';
+      [''].concat(names).forEach(function (c) {
+        var n = state.files.filter(function (f) { return !c || f.c === c; }).length;
+        var b = el('button', 'cat' + (c ? '' : ' all'));
+        b.type = 'button';
+        b.setAttribute('data-cat', c);
+        b.appendChild(el('i', 'cico'));
+        b.appendChild(el('span', 'cname', c || '전체 파일'));
+        b.appendChild(el('span', 'ccnt', '파일 ' + n + '개'));
+        b.addEventListener('click', function () { state.home = false; state.cat = c; state.shown = PAGE; render(); window.scrollTo(0, 0); });
+        home.appendChild(b);
+      });
+      return;
+    }
+
+    // 종류 단추 (맨 앞은 카드 화면으로 돌아가는 단추)
+    var chips = $('chips');
+    chips.textContent = '';
+    var back = el('button', 'chipb back', '‹ 카테고리');
+    back.type = 'button';
+    back.id = 'btnHome';
+    back.addEventListener('click', function () { state.home = true; state.cat = ''; state.q = ''; state.deep = null; $('q').value = ''; state.shown = PAGE; render(); });
+    chips.appendChild(back);
     [''].concat(names).forEach(function (c) {
       var n = hits.filter(function (f) { return !c || f.c === c; }).length;
       var b = el('button', 'chipb' + (state.cat === c ? ' on' : ''));
