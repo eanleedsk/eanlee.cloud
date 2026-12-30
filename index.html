@@ -2,9 +2,9 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ei5RIlf/wlSta7RNzQpLKkMVyiBmF3jYAmsnCQkZhvA=' 'sha256-g6jb6wx2JDyPDtAeoDsNKQzHpj5JfOriLhvNzuQ2bEE=' 'sha256-7fDZnKKSwrfYaj1Wi2yBfb5kV21wHdMAw6HVKn0PXEI='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-j9v+g7dRVMnfhXJuGtBAHkbLSaq1OAxoEAT7oriaFmM=' 'sha256-g6jb6wx2JDyPDtAeoDsNKQzHpj5JfOriLhvNzuQ2bEE=' 'sha256-I0utdKShr/VDlEW5Xq5U7/s1vgNx33iSCSPQNsv685E='; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="wh-version" content="1.6.0">
+<meta name="wh-version" content="1.7.0">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -70,104 +70,139 @@
   /* 맨 아래: 판 번호만 작게(2026-12-08 사장님 요청으로 안내 글을 뺌) */
   .lfoot { margin: 10px 0 0; font-size: 12px; line-height: 1.2; text-align: right; color: #94A3B8; }
 
-  /* 창고 화면 */
-  .top { background: var(--navy); color: #fff; }
-  .top .in { max-width: 1040px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; gap: 12px; }
-  .brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; min-width: 0; }
-  .brand .dot { width: 10px; height: 10px; border-radius: 3px; background: var(--accent); flex: none; }
+  /* 창고 화면 (2026-12-30 사장님 요청으로 다시 디자인: 얇은 네이비 윗줄 + 밝은 왼쪽 폴더 메뉴 + 촘촘한 파일 목록)
+     색은 이 화면 안에서만 바꿔 쓴다(로그인 화면은 예전 색 그대로) */
+  #app { --navy: #0D263F; --navy2: #16385A; --accent: #ED7D12; --accent-d: #C96400; --line: #DEDFDB; --text: #23282E; --muted: #61686E; --side: #F5F5F3; --sel: #E3E4E1;
+         min-height: 100%; display: flex; flex-direction: column; background: #fff; color: var(--text); font-size: 14px; }
+  #app .btn { min-height: 34px; padding: 0 12px; border-radius: 4px; border-color: var(--line); font-size: 13px; color: var(--text); }
+  #app .btn:hover { background: var(--side); }
+  #app .btn.primary { background: var(--navy); border-color: var(--navy); color: #fff; }
+  #app .btn.primary:hover { background: var(--navy2); border-color: var(--navy2); }
+  #app :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .top { flex: none; display: flex; align-items: center; height: 60px; background: var(--navy); color: #fff; }
+  .brand { flex: none; display: flex; align-items: center; gap: 10px; width: 234px; padding: 0 16px 0 20px; font-size: 17px; font-weight: 700; min-width: 0; }
+  .brand .dot { width: 12px; height: 12px; border-radius: 3px; background: var(--accent); flex: none; }
   .brand span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .who { margin-left: auto; display: flex; align-items: center; gap: 10px; flex: none; }
-  .who .chip { padding: 4px 12px; border-radius: 999px; background: rgba(255, 255, 255, .12); font-size: 13px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .who button { min-height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .35); background: transparent; color: #fff; font-size: 13px; }
+  #btnMenu { display: none; flex: none; width: 36px; height: 36px; margin-left: -8px; padding: 0; border: 0; border-radius: 4px; background: transparent; }
+  #btnMenu:hover { background: rgba(255, 255, 255, .12); }
+  #btnMenu i { display: block; width: 18px; height: 2px; margin: 0 auto; background: #fff; box-shadow: 0 -6px 0 #fff, 0 6px 0 #fff; }
+  .sbox { position: relative; flex: 1 1 auto; max-width: 560px; min-width: 0; margin-left: 32px; display: flex; align-items: center; height: 36px; border-radius: 4px; background: #fff; }
+  .sbox::before { content: ""; position: absolute; left: 12px; top: 10px; width: 10px; height: 10px; border: 2px solid var(--muted); border-radius: 50%; }
+  .sbox::after { content: ""; position: absolute; left: 22px; top: 22px; width: 6px; height: 2px; background: var(--muted); transform: rotate(45deg); border-radius: 1px; }
+  .sbox input { flex: 1; min-width: 0; height: 36px; padding: 0 6px 0 36px; border: 0; border-radius: 4px; background: transparent; color: var(--text); font-size: 14px; }
+  .sbox input:focus { outline: none; }
+  .sbox:focus-within { box-shadow: 0 0 0 2px var(--accent); }
+  .sbox input::-webkit-search-cancel-button { display: none; }
+  #qClear { flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; }
+  #qClear:hover { background: var(--side); }
+  #btnDeep { flex: none; height: 28px; margin: 0 4px; padding: 0 10px; border: 1px solid var(--line); border-radius: 4px; background: #fff; color: var(--muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
+  #btnDeep:hover { background: var(--side); }
+  #btnDeep[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+  #btnDeep[disabled] { opacity: .7; cursor: default; }
+  .who { margin-left: auto; display: flex; align-items: center; gap: 10px; flex: none; padding: 0 20px 0 16px; }
+  .who .chip { font-size: 13px; color: rgba(255, 255, 255, .85); max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .who button { min-height: 32px; padding: 0 12px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, .4); background: transparent; color: #fff; font-size: 13px; }
   .who button:hover { background: rgba(255, 255, 255, .12); }
-  main { max-width: 1040px; margin: 0 auto; padding: 20px 20px 60px; }
 
-  .search { display: flex; gap: 10px; }
-  .sbox { position: relative; flex: 1; min-width: 0; }
-  .sbox input { width: 100%; height: 52px; padding: 0 44px 0 46px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font-size: 17px; box-shadow: 0 1px 2px rgba(15, 23, 42, .05); }
-  .sbox input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px rgba(234, 118, 0, .18); }
-  .sbox::before { content: ""; position: absolute; left: 17px; top: 17px; width: 13px; height: 13px; border: 2px solid var(--muted); border-radius: 50%; }
-  .sbox::after { content: ""; position: absolute; left: 30px; top: 31px; width: 7px; height: 2px; background: var(--muted); transform: rotate(45deg); border-radius: 1px; }
-  #qClear { position: absolute; right: 8px; top: 10px; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 20px; line-height: 1; }
-  #qClear:hover { background: #F1F5F9; }
-  #btnDeep { min-height: 52px; border-radius: 12px; }
+  .body { flex: 1; display: flex; min-height: 0; }
+  .side { flex: none; width: 234px; padding: 14px 8px 20px; background: var(--side); border-right: 1px solid var(--line); overflow-y: auto; }
+  .navb { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 38px; padding: 0 10px; border: 0; border-radius: 4px; background: transparent; color: var(--muted); font-size: 14px; text-align: left; }
+  .navb:hover { background: #ECECE9; }
+  .navb.on { background: var(--sel); color: var(--text); font-weight: 700; }
+  .navb .nico { position: relative; flex: none; width: 16px; height: 11px; margin-top: 3px; border: 1.5px solid currentColor; border-radius: 1px 2px 2px 2px; }
+  .navb .nico::before { content: ""; position: absolute; left: -1.5px; top: -4.5px; width: 7px; height: 3px; border: 1.5px solid currentColor; border-bottom: 0; border-radius: 2px 2px 0 0; }
+  .navb.all .nico { height: 14px; margin-top: 0; border-radius: 2px; }
+  .navb.all .nico::before { left: 2px; top: 3px; width: 8px; height: 0; border: 0; border-top: 1.5px solid currentColor; box-shadow: 0 4px 0 currentColor; border-radius: 0; }
+  .navb .nname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .navb .ncnt { flex: none; font-size: 12px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .navb.subf { min-height: 34px; padding-left: 35px; font-size: 13px; }
+  .navlab { margin: 14px 10px 4px; font-size: 12px; color: var(--muted); }
+  #shade { display: none; }
 
-  /* 첫 화면의 카테고리 카드 */
-  .home { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin: 20px 0 0; }
-  .cat { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 190px; padding: 22px 14px 18px;
-         border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: 0 1px 2px rgba(15, 23, 42, .05); color: var(--navy); text-align: center; }
-  .cat:hover { border-color: var(--accent); box-shadow: 0 6px 18px rgba(15, 23, 42, .10); }
-  .cat .cico { position: relative; width: 78px; height: 56px; margin-top: 10px; border-radius: 4px 10px 10px 10px; background: var(--accent); }
-  .cat .cico::before { content: ""; position: absolute; left: 0; top: -11px; width: 34px; height: 14px; border-radius: 8px 8px 0 0; background: var(--accent); }
-  .cat.all .cico, .cat.all .cico::before { background: var(--navy); }
-  .cat .cname { font-size: 17px; font-weight: 700; line-height: 1.3; word-break: break-all; }
-  .cat .ccnt { margin-top: -8px; font-size: 13px; color: var(--muted); }
-  @media (max-width: 480px) { .home { grid-template-columns: repeat(2, 1fr); gap: 10px; } .cat { min-height: 150px; } .cat .cico { width: 60px; height: 43px; } .cat .cico::before { width: 26px; height: 11px; top: -9px; } .cat .cname { font-size: 15px; } }
-  .chipb.back { border-color: var(--navy); color: var(--navy); font-weight: 700; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 6px; }
-  .chipb { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: #334155; font-weight: 600; font-size: 14px; }
-  .chipb:hover { border-color: #CBD5E1; background: #F1F5F9; }
-  .chipb .cnt { font-weight: 500; color: var(--muted); font-size: 13px; }
-  .chipb.on { background: var(--navy); border-color: var(--navy); color: #fff; }
-  .chipb.on .cnt { color: rgba(255, 255, 255, .7); }
+  main { flex: 1; min-width: 0; padding: 22px 32px 60px; }
+  .mhead { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin-bottom: 14px; }
+  .mhead h2 { margin: 0; font-size: 23px; line-height: 1.3; font-weight: 700; color: var(--text); word-break: break-all; }
+  .mhead h2 .par { font-weight: 500; color: var(--muted); }
+  #count { align-self: flex-end; padding-bottom: 4px; font-size: 14px; color: var(--muted); }
+  .deepnote { padding: 2px 8px; border: 1px solid var(--line); border-radius: 4px; font-size: 12px; color: var(--muted); }
+  .mhead .sp { flex: 1; }
+  .mhead select { height: 34px; padding: 0 8px; border: 1px solid var(--line); border-radius: 4px; background: #fff; color: var(--text); font-size: 13px; }
+  .neterr { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 10px 14px; border: 1px solid #F0C8C8; border-radius: 4px; background: #FDF3F3; color: #9B1C1C; font-size: 13px; }
+  .neterr span { flex: 1; }
 
-  .bar { display: flex; align-items: center; gap: 10px; margin: 12px 0 10px; color: var(--muted); font-size: 13px; }
-  .bar .sp { flex: 1; }
-  .bar select { height: 34px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: #334155; font-size: 13px; }
-  .bar .btn { min-height: 34px; padding: 0 12px; font-size: 13px; border-radius: 8px; }
-  .deepnote { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; background: #EFF6FF; color: #1D4ED8; font-size: 12px; font-weight: 600; }
-  .deepnote button { border: 0; background: transparent; color: #1D4ED8; padding: 0 2px; font-size: 14px; line-height: 1; }
-
-  .list { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, .05); overflow: hidden; }
-  .row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-top: 1px solid var(--line); }
-  .row:first-child { border-top: 0; }
-  .row:hover { background: #F8FAFC; }
-  /* 폴더별 묶음의 제목 줄(2026-12-04 사장님 요청). 누르면 그 폴더를 접거나 편다 */
-  .ghead { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 8px 16px; border: 0; border-top: 1px solid var(--line); background: #EEF2F7; color: var(--navy); font: inherit; font-size: 14px; font-weight: 700; text-align: left; cursor: pointer; }
-  .ghead:first-child { border-top: 0; }
-  .ghead:hover { background: #E3E9F1; }
-  .ghead .gico { position: relative; flex: none; width: 18px; height: 13px; margin-top: 3px; border-radius: 2px 3px 3px 3px; background: var(--accent); }
-  .ghead .gico::before { content: ""; position: absolute; left: 0; top: -4px; width: 8px; height: 5px; border-radius: 2px 2px 0 0; background: var(--accent); }
-  .ghead .gname { min-width: 0; word-break: break-all; }
-  .ghead .gpar { font-weight: 500; color: var(--muted); }
-  .ghead .gcnt { flex: none; margin-left: auto; padding: 1px 9px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-size: 12px; font-weight: 600; color: #475569; }
-  .ghead .garrow { flex: none; width: 8px; height: 8px; margin: 0 4px 4px 2px; border-right: 2px solid #64748B; border-bottom: 2px solid #64748B; transform: rotate(45deg); }
-  .ghead[aria-expanded="false"] .garrow { margin-bottom: 0; transform: rotate(-45deg); }
-  .ext { flex: none; width: 46px; height: 46px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; letter-spacing: .3px; background: #F1F5F9; color: #475569; border: 1px solid var(--line); }
-  .ext.k-app { background: var(--navy); border-color: var(--navy); color: #fff; }
-  .ext.k-doc { background: #EFF6FF; border-color: #BFDBFE; color: #1D4ED8; }
-  .ext.k-vid { background: #FFF4E8; border-color: #FBD5A8; color: var(--accent-d); }
-  .info { flex: 1; min-width: 0; }
-  .name { font-weight: 600; font-size: 15px; word-break: break-all; }
-  .name mark { background: #FFE8CC; color: inherit; border-radius: 3px; padding: 0 1px; }
-  .badge { display: inline-block; vertical-align: 1px; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
-  .badge.new { background: #FFF4E8; color: var(--accent-d); }
-  .badge.hit { background: #EFF6FF; color: #1D4ED8; }
-  .sub { margin-top: 2px; font-size: 13px; color: var(--muted); }
-  .sub b { font-weight: 600; color: #475569; }
-  .desc { margin-top: 2px; font-size: 13px; color: #475569; word-break: break-all; }
-  .act { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .list { border-top: 1px solid var(--line); }
+  .lh, .row { display: grid; grid-template-columns: minmax(0, 1fr) 200px 100px 80px 150px; align-items: center; column-gap: 16px; padding: 0 8px; border-bottom: 1px solid var(--line); }
+  .list.noloc .lh, .list.noloc .row { grid-template-columns: minmax(0, 1fr) 100px 80px 150px; }
+  .list.noloc .c-loc { display: none; }
+  .lh { min-height: 37px; font-size: 12px; color: var(--muted); }
+  .row { min-height: 49px; padding-top: 5px; padding-bottom: 5px; }
+  .row:hover { background: #FAFAF8; }
+  .c-size { text-align: right; font-variant-numeric: tabular-nums; }
+  .c-date { font-variant-numeric: tabular-nums; }
+  .row .c-loc, .row .c-date, .row .c-size { font-size: 13px; color: var(--muted); min-width: 0; }
+  .c-name { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  /* 작은 파일 종류 아이콘(21×25): 색은 여기에만 조금 */
+  .fi { position: relative; flex: none; width: 21px; height: 25px; border: 1px solid #C9CBC6; border-radius: 2px; background: #fff; color: #61686E; font-size: 7px; font-weight: 800; line-height: 1; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 4px; letter-spacing: -.2px; overflow: hidden; }
+  .fi::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: #C9CBC6; }
+  .fi.k-app { color: #0D263F; } .fi.k-app::before { background: #0D263F; }
+  .fi.k-doc { color: #2563A8; } .fi.k-doc::before { background: #2563A8; }
+  .fi.k-vid { color: #C96400; } .fi.k-vid::before { background: #ED7D12; }
+  .ninfo { flex: 1; min-width: 0; }
+  .name { display: flex; align-items: baseline; min-width: 0; max-width: 100%; padding: 0; border: 0; background: transparent; color: var(--text); font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; }
+  .name .stem { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .name .xt { flex: none; white-space: nowrap; }
+  .name mark { background: #FCE3C6; color: inherit; border-radius: 2px; }
+  .row.full .name { display: block; word-break: break-all; }
+  .row.full .name .stem, .row.full .name .xt { display: inline; white-space: normal; overflow: visible; }
+  .badge { flex: none; margin-left: 8px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 3px; font-size: 11px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .badge.new { border-color: #F3C99B; color: var(--accent-d); }
+  .desc { margin-top: 1px; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row.full .desc { white-space: normal; word-break: break-all; }
+  .meta { display: none; margin-top: 2px; font-size: 12px; color: var(--muted); }
+  .loc { max-width: 100%; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 13px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+  .loc:hover { color: var(--text); text-decoration: underline; }
+  .act { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 0; }
   .act .btns { display: flex; gap: 6px; }
-  .act .hint { font-size: 11px; color: var(--green); font-weight: 600; }
-  .empty { padding: 44px 20px; text-align: center; color: var(--muted); }
-  .empty b { display: block; margin-bottom: 6px; color: #334155; font-size: 16px; }
-  .more { display: block; width: 100%; padding: 12px; border: 0; border-top: 1px solid var(--line); background: #fff; color: var(--navy); font-weight: 600; }
-  .more:hover { background: #F1F5F9; }
-  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 12px; background: var(--navy); color: #fff; font-size: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); z-index: 10; }
+  #app .act .btn { min-height: 30px; padding: 0 10px; font-size: 12px; }
+  .act .hint { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .empty { padding: 56px 20px; text-align: center; color: var(--muted); font-size: 13px; border-bottom: 1px solid var(--line); }
+  .empty b { display: block; margin-bottom: 6px; color: var(--text); font-size: 15px; }
+  .more { display: block; width: 100%; padding: 12px; border: 0; border-bottom: 1px solid var(--line); background: #fff; color: var(--text); font-weight: 600; font-size: 13px; }
+  .more:hover { background: var(--side); }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 11px 16px; border-radius: 4px; background: #0D263F; color: #fff; font-size: 13px; box-shadow: 0 6px 18px rgba(0, 0, 0, .22); z-index: 30; }
   #toast.bad { background: #B91C1C; }
 
-  @media (max-width: 640px) {
+  /* 950 이하: 왼쪽 폴더 메뉴를 열고 닫음 */
+  @media (max-width: 950px) {
+    #btnMenu { display: block; }
+    .brand { width: auto; padding-left: 16px; }
+    .sbox { margin-left: 8px; }
+    .side { position: fixed; left: 0; top: 60px; bottom: 0; z-index: 20; transform: translateX(-100%); transition: transform .15s ease; box-shadow: none; }
+    #app.menu .side { transform: none; box-shadow: 4px 0 16px rgba(0, 0, 0, .15); }
+    #app.menu #shade { display: block; position: fixed; left: 0; right: 0; top: 60px; bottom: 0; z-index: 15; background: rgba(13, 38, 63, .35); border: 0; }
+    main { padding: 18px 20px 50px; }
+    .lh, .row { grid-template-columns: minmax(0, 1fr) 150px 96px 72px 150px; column-gap: 12px; }
+  }
+  /* 680 이하: 윗줄은 두 줄(로고·계정 / 검색), 파일 이름 아래에 날짜·크기 한 줄 */
+  @media (max-width: 680px) {
+    .top { height: auto; flex-wrap: wrap; padding-bottom: 8px; }
+    .brand { height: 52px; }
+    .who { height: 52px; padding-right: 12px; }
+    .sbox { order: 3; flex: 1 1 100%; max-width: none; margin: 0 12px; height: 40px; }
+    .sbox input { height: 40px; font-size: 16px; }
+    .sbox::before { top: 12px; } .sbox::after { top: 24px; }
+    #qClear, #btnDeep { height: 32px; }
+    .side { top: 100px; } #app.menu #shade { top: 100px; }
+    .navb { min-height: 44px; } .navb.subf { min-height: 44px; }
     main { padding: 14px 12px 50px; }
-    .top .in { padding: 12px; }
-    .search { flex-direction: column; }
-    #btnDeep { min-height: 44px; }
-    .row { flex-wrap: wrap; gap: 10px 12px; padding: 12px; }
-    .ext { width: 40px; height: 40px; }
-    .act .btn { min-height: 44px; }
-    .act.opened { flex-basis: 100%; align-items: stretch; }
-    .act.opened .btns { width: 100%; }
-    .act.opened .btns .btn { flex: 1; }
-    .act.opened .hint { text-align: center; }
+    .mhead h2 { font-size: 20px; }
+    .lh { display: none; }
+    .row, .list.noloc .row { grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; padding: 8px 4px; }
+    .row .c-loc, .row .c-date, .row .c-size { display: none; }
+    .meta { display: block; }
+    #app .act .btn { min-height: 44px; padding: 0 14px; font-size: 13px; }
+    .name { min-height: 24px; }
   }
 </style>
 </head>
@@ -197,40 +232,43 @@
 </div>
 
 <div id="app" hidden>
-  <header class="top"><div class="in">
-    <div class="brand"><i class="dot" aria-hidden="true"></i><span id="whName">DSK - EAN</span></div>
+  <header class="top">
+    <div class="brand">
+      <button id="btnMenu" type="button" aria-label="폴더 메뉴" aria-expanded="false" aria-controls="side"><i aria-hidden="true"></i></button>
+      <i class="dot" aria-hidden="true"></i><span id="whName">DSK - EAN</span>
+    </div>
+    <div class="sbox">
+      <input id="q" type="search" placeholder="파일 이름으로 찾기" autocomplete="off" spellcheck="false" maxlength="50" aria-label="파일 찾기">
+      <button id="qClear" type="button" aria-label="지우기" hidden>×</button>
+      <button id="btnDeep" type="button" aria-pressed="false" title="켜면 문서 안에 적힌 글자까지 찾습니다. 찾는 말을 넣고 Enter 를 누르세요.">내용 포함</button>
+    </div>
     <div class="who"><span id="whoName" class="chip"></span><button id="btnOut" type="button">로그아웃</button></div>
-  </div></header>
-  <main>
-    <div class="search">
-      <div class="sbox">
-        <input id="q" type="search" placeholder="파일 이름으로 찾기" autocomplete="off" spellcheck="false" maxlength="50" aria-label="파일 이름으로 찾기">
-        <button id="qClear" type="button" aria-label="지우기" hidden>×</button>
+  </header>
+  <div class="body">
+    <nav id="side" class="side" aria-label="폴더"></nav>
+    <button id="shade" type="button" aria-label="폴더 메뉴 닫기" tabindex="-1"></button>
+    <main>
+      <div class="mhead">
+        <h2 id="title"></h2>
+        <span id="count"></span>
+        <span id="deepNote" class="deepnote" hidden>내용 포함 결과</span>
+        <span class="sp"></span>
+        <select id="sort" aria-label="정렬">
+          <option value="new">최근 올린 순</option>
+          <option value="name">이름 순</option>
+          <option value="size">큰 파일 순</option>
+        </select>
+        <button id="btnRefresh" class="btn" type="button" title="폴더가 바뀌면 이 화면도 잠시 뒤 스스로 바뀝니다. 바로 보려면 누르세요.">새로 고침</button>
       </div>
-      <button id="btnDeep" class="btn navy" type="button" title="문서 안에 적힌 글자까지 찾습니다 (Enter)">내용까지 찾기</button>
-    </div>
-    <!-- 첫 화면: 카테고리 카드(2026-12-17 사장님 요청). 맨 위 폴더마다 카드 하나, 누르면 그 안의 파일 목록 -->
-    <div id="home" class="home" hidden></div>
-    <div id="chips" class="chips"></div>
-    <div id="bar" class="bar">
-      <span id="count"></span>
-      <span id="deepNote" class="deepnote" hidden></span>
-      <span class="sp"></span>
-      <select id="sort" aria-label="정렬">
-        <option value="new">최근 올린 순</option>
-        <option value="name">이름 순</option>
-        <option value="size">큰 파일 순</option>
-      </select>
-      <button id="btnRefresh" class="btn" type="button">새로 고침</button>
-      <span class="tip" title="폴더가 바뀌면 이 화면도 잠시 뒤 스스로 바뀝니다. 바로 보려면 [새로 고침]. [받기]를 누르면 그 파일이 잠깐 동안만 열립니다.">?</span>
-    </div>
-    <div id="list" class="list"></div>
-  </main>
+      <div id="netErr" class="neterr" role="alert" hidden><span>창고에 연결하지 못했습니다. 지금 보이는 목록은 마지막으로 읽은 것입니다.</span><button id="btnRetry" class="btn" type="button">다시 시도</button></div>
+      <div id="list" class="list"></div>
+    </main>
+  </div>
 </div>
 
 <div id="toast" role="status" hidden></div>
 
-<script>var BOOT = {"ok":true,"pre":true,"ready":true,"ver":"1.6.0","name":"DSK - EAN","salt":"dsk-warehouse-v1:","iter":200000,"auto":20,"pubLabel":"TeamViewer 원격 설치"};</script>
+<script>var BOOT = {"ok":true,"pre":true,"ready":true,"ver":"1.7.0","name":"DSK - EAN","salt":"dsk-warehouse-v1:","iter":200000,"auto":20,"pubLabel":"TeamViewer 원격 설치"};</script>
 <script>
 /* 로그인 화면과 계정 창이 같이 쓰는 계산 (build.js 가 두 화면에 그대로 넣음)
    - normText: 한글 상태로 친 글자를 같은 자판 위치의 영문으로 바꾸고 소문자로 (한/영·대소문자 때문에 틀리지 않게)
@@ -390,7 +428,7 @@ function deriveKey(id, pw, salt, iter) {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var PAGE = 100;                         // 한 번에 보여 주는 줄 수
-  var state = { token: '', name: '', files: [], cats: [], sig: '', cat: '', q: '', sort: 'new', deep: null, deepQ: '', open: {}, opening: {}, fold: {}, shown: PAGE, busy: false, checking: false, home: true };      // home = 첫 화면(카테고리 카드)을 보는 중 //      // fold = 접어 둔 폴더
+  var state = { token: '', name: '', files: [], cats: [], sig: '', cat: '', q: '', sort: 'new', deep: null, deepQ: '', open: {}, opening: {}, fold: {}, shown: PAGE, busy: false, checking: false, sub: '', deepWant: false };      // cat · sub = 보고 있는 폴더 · 그 아래 폴더, deepWant = [내용 포함]을 켜 둠
   var KIND = {
     app: ['exe', 'msi', 'zip', '7z', 'rar', 'bat', 'cmd', 'iso', 'apk', 'dmg', 'pkg'],
     doc: ['pdf', 'ppt', 'pptx', 'doc', 'docx', 'xls', 'xlsx', 'hwp', 'hwpx', 'txt', 'csv', 'sheet', 'slide', 'gdoc'],
@@ -494,7 +532,7 @@ function deriveKey(id, pw, salt, iter) {
   }
   function fmtDate(ms) {
     var d = new Date(ms), p = function (n) { return (n < 10 ? '0' : '') + n; };
-    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+    return d.getFullYear() + '.' + p(d.getMonth() + 1) + '.' + p(d.getDate());
   }
   function extOf(f) {
     var m = /\.([A-Za-z0-9]{1,5})$/.exec(f.n);
@@ -525,10 +563,11 @@ function deriveKey(id, pw, salt, iter) {
 
   /* ── 화면 바꾸기 ── */
   function showLogin(msg, info) {
-    state.token = ''; state.files = []; state.cats = []; state.sig = ''; state.open = {}; state.opening = {}; state.fold = {}; state.deep = null; state.q = ''; state.cat = ''; state.shown = PAGE; state.home = true;
+    state.token = ''; state.files = []; state.cats = []; state.sig = ''; state.open = {}; state.opening = {}; state.fold = {}; state.deep = null; state.q = ''; state.cat = ''; state.shown = PAGE; state.sub = ''; state.deepWant = false;
     keep('');
+    setMenu(false); paintDeep(); $('netErr').hidden = true;
     // 화면 뒤에 파일 이름이 남지 않게 모두 지움(여럿이 쓰는 PC 대비)
-    $('list').textContent = ''; $('chips').textContent = ''; $('count').textContent = ''; $('q').value = ''; $('whoName').textContent = '';
+    $('list').textContent = ''; $('side').textContent = ''; $('title').textContent = ''; $('count').textContent = ''; $('q').value = ''; $('whoName').textContent = '';
     $('app').hidden = true;
     $('login').hidden = false;
     $('upw').value = '';
@@ -587,7 +626,8 @@ function deriveKey(id, pw, salt, iter) {
     state.files = r.files || [];
     state.cats = r.cats || [];
     state.sig = r.sig || '';
-    if (state.cat && state.cats.indexOf(state.cat) < 0 && !(state.cat === '기타' && state.files.some(function (f) { return f.c === '기타'; }))) state.cat = '';
+    if (state.cat && state.cats.indexOf(state.cat) < 0 && !(state.cat === '기타' && state.files.some(function (f) { return f.c === '기타'; }))) { state.cat = ''; state.sub = ''; }
+    if (state.sub && !state.files.some(function (f) { return f.c === state.cat && (f.p || '') === state.sub; })) state.sub = '';      // 보던 아래 폴더가 없어짐
     var have = {};
     state.files.forEach(function (f) { have[f.id] = true; });
     Object.keys(state.open).forEach(function (id) { if (!have[id]) delete state.open[id]; });     // 없어진 파일의 주소는 버림
@@ -646,150 +686,141 @@ function deriveKey(id, pw, salt, iter) {
     if (pos < text.length) box.appendChild(document.createTextNode(text.slice(pos)));
   }
 
+  /* 지금 보고 있는 곳으로 가기(왼쪽 메뉴 · 줄의 위치를 눌렀을 때). 찾던 말은 지우고, 좁은 화면의 메뉴는 닫는다 */
+  function go(cat, sub) {
+    state.cat = cat; state.sub = sub || ''; state.shown = PAGE;
+    state.q = ''; state.deep = null; $('q').value = '';
+    setMenu(false);
+    render();
+    window.scrollTo(0, 0);
+  }
+  function setMenu(open) {
+    $('app').classList.toggle('menu', !!open);
+    $('btnMenu').setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  function inView(f) { return (!state.cat || f.c === state.cat) && (!state.sub || (f.p || '') === state.sub); }
+
+  /* 왼쪽 폴더 메뉴: 전체 파일 + 맨 위 폴더(파일이 없어도 보임) + 고른 폴더의 아래 폴더. 숫자는 그 안의 파일 수 */
+  function renderNav(names) {
+    var nav = $('side');
+    nav.textContent = '';
+    function item(cls, label, n, on, fn, key) {
+      var b = el('button', 'navb' + cls + (on ? ' on' : ''));
+      b.type = 'button';
+      b.setAttribute('data-nav', key);
+      if (on) b.setAttribute('aria-current', 'page');
+      if (cls.indexOf('subf') < 0) b.appendChild(el('i', 'nico'));
+      b.appendChild(el('span', 'nname', label));
+      b.appendChild(el('span', 'ncnt', String(n)));
+      b.addEventListener('click', fn);
+      nav.appendChild(b);
+    }
+    item(' all', '전체 파일', state.files.length, !state.cat, function () { go('', ''); }, '');
+    if (names.length) nav.appendChild(el('div', 'navlab', '공유 폴더'));
+    names.forEach(function (c) {
+      var mine = state.files.filter(function (f) { return f.c === c; });
+      item('', c, mine.length, state.cat === c && !state.sub, function () { go(c, ''); }, c);
+      if (state.cat !== c) return;
+      var subs = {}, order = [];
+      mine.forEach(function (f) { var p = f.p || ''; if (!p) return; if (!subs[p]) { subs[p] = 0; order.push(p); } subs[p]++; });
+      order.sort(function (a, b) { return a.localeCompare(b, 'ko'); });
+      order.forEach(function (p) { item(' subf', p, subs[p], state.sub === p, function () { go(c, p); }, c + ' / ' + p); });
+    });
+  }
+
   function render() {
     var ts = terms(), now = Date.now();
-    var hits = state.files.filter(function (f) { return matches(f, ts); });
-
+    var searching = ts.length > 0 || deepOn();
     var names = state.cats.slice();
     if (state.files.some(function (f) { return f.c === '기타'; }) && names.indexOf('기타') < 0) names.push('기타');
+    renderNav(names);
 
-    // 첫 화면: 카테고리 카드(2026-12-17 사장님 요청). 찾는 말을 넣으면 바로 전체 목록에서 찾고, 지우면 다시 카드로 돌아옴
-    var atHome = state.home && !ts.length && !deepOn();
-    $('home').hidden = !atHome; $('chips').hidden = atHome; $('bar').hidden = atHome; $('list').hidden = atHome;
-    $('qClear').hidden = !state.q;
-    if (atHome) {
-      var home = $('home');
-      home.textContent = '';
-      [''].concat(names).forEach(function (c) {
-        var n = state.files.filter(function (f) { return !c || f.c === c; }).length;
-        var b = el('button', 'cat' + (c ? '' : ' all'));
-        b.type = 'button';
-        b.setAttribute('data-cat', c);
-        b.appendChild(el('i', 'cico'));
-        b.appendChild(el('span', 'cname', c || '전체 파일'));
-        b.appendChild(el('span', 'ccnt', '파일 ' + n + '개'));
-        b.addEventListener('click', function () { state.home = false; state.cat = c; state.shown = PAGE; render(); window.scrollTo(0, 0); });
-        home.appendChild(b);
-      });
-      return;
-    }
-
-    // 종류 단추 (맨 앞은 카드 화면으로 돌아가는 단추)
-    var chips = $('chips');
-    chips.textContent = '';
-    var back = el('button', 'chipb back', '‹ 카테고리');
-    back.type = 'button';
-    back.id = 'btnHome';
-    back.addEventListener('click', function () { state.home = true; state.cat = ''; state.q = ''; state.deep = null; $('q').value = ''; state.shown = PAGE; render(); });
-    chips.appendChild(back);
-    [''].concat(names).forEach(function (c) {
-      var n = hits.filter(function (f) { return !c || f.c === c; }).length;
-      var b = el('button', 'chipb' + (state.cat === c ? ' on' : ''));
-      b.type = 'button';
-      b.appendChild(document.createTextNode(c || '전체'));
-      b.appendChild(el('span', 'cnt', String(n)));
-      b.addEventListener('click', function () { state.cat = c; state.shown = PAGE; render(); });
-      chips.appendChild(b);
-    });
-
-    var rows = hits.filter(function (f) { return !state.cat || f.c === state.cat; });
+    // 찾는 중에는 모든 폴더에서 찾는다(찾는 말을 지우면 보던 폴더로 돌아옴)
+    var rows = state.files.filter(function (f) { return searching ? matches(f, ts) : inView(f); });
     rows.sort(function (a, b) {
       if (state.sort === 'name') return a.n.localeCompare(b.n, 'ko');
       if (state.sort === 'size') return b.s - a.s || a.n.localeCompare(b.n, 'ko');
       return b.u - a.u || a.n.localeCompare(b.n, 'ko');
     });
 
-    $('count').textContent = '파일 ' + rows.length + '개';
-    var note = $('deepNote');
-    note.textContent = '';
-    note.hidden = !deepOn();
-    if (deepOn()) {
-      note.appendChild(document.createTextNode('문서 안 내용까지 찾음'));
-      var x = el('button', '', '×');
-      x.type = 'button';
-      x.setAttribute('aria-label', '내용 찾기 끄기');
-      x.addEventListener('click', function () { state.deep = null; render(); });
-      note.appendChild(x);
-    }
+    var title = $('title');
+    title.textContent = '';
+    if (searching) title.appendChild(document.createTextNode('검색 결과'));
+    else if (!state.cat) title.appendChild(document.createTextNode('전체 파일'));
+    else if (state.sub) { title.appendChild(el('span', 'par', state.cat + ' › ')); title.appendChild(document.createTextNode(state.sub)); }
+    else title.appendChild(document.createTextNode(state.cat));
+    $('count').textContent = rows.length + '개';
+    $('deepNote').hidden = !deepOn();
     $('qClear').hidden = !state.q;
 
+    // 위치 칸: 전체 · 검색 결과에서는 '폴더 › 아래 폴더', 한 폴더 안에서는 아래 폴더가 있을 때만. 아래 폴더까지 골랐으면 숨김
+    var showLoc = searching || !state.cat || (!state.sub && rows.some(function (f) { return !!f.p; }));
     var list = $('list');
     list.textContent = '';
+    list.className = 'list' + (showLoc ? '' : ' noloc');
     if (!rows.length) {
       var e = el('div', 'empty');
       if (!state.files.length) { e.appendChild(el('b', '', '아직 올린 파일이 없습니다')); e.appendChild(document.createTextNode('관리자가 파일을 올리면 여기에 나타납니다.')); }
-      else { e.appendChild(el('b', '', '찾는 파일이 없습니다')); e.appendChild(document.createTextNode(deepOn() ? '다른 말로 찾아 보세요.' : '다른 말로 찾거나 [내용까지 찾기]를 눌러 보세요.')); }
+      else if (searching) { e.appendChild(el('b', '', '찾는 파일이 없습니다')); e.appendChild(document.createTextNode(deepOn() ? '다른 말로 찾아 보세요.' : '다른 말로 찾거나 [내용 포함]을 켜고 Enter 를 눌러 보세요.')); }
+      else { e.appendChild(el('b', '', '이 폴더는 비어 있습니다')); e.appendChild(document.createTextNode('파일이 올라오면 여기에 나타납니다.')); }
       list.appendChild(e);
       return;
     }
-    // 폴더별로 묶어 보여 줌(2026-12-04 사장님 요청): 종류(맨 위 폴더) + 그 아래 폴더가 같은 파일끼리 한 묶음, 묶음마다 폴더 이름 줄.
-    // 묶음의 차례: 이름 순이면 폴더 이름 순, 아니면 고른 차례에서 가장 앞선 파일이 든 폴더부터(최근 올린 순 = 새 파일이 있는 폴더가 위).
-    var groups = [], byKey = {};
-    rows.forEach(function (f) {
-      var key = f.c + '\n' + (f.p || '');
-      if (!byKey[key]) { byKey[key] = { key: key, c: f.c, p: f.p || '', files: [] }; groups.push(byKey[key]); }
-      byKey[key].files.push(f);
-    });
-    if (state.sort === 'name') groups.sort(function (a, b) { return a.c.localeCompare(b.c, 'ko') || a.p.localeCompare(b.p, 'ko'); });
-    // 묶음이 하나뿐이고 아래 폴더도 없으면(예: 영상 폴더에 파일만 있을 때) 제목 줄 없이 예전처럼 보여 줌
-    var heads = groups.length > 1 || (groups.length === 1 && !!groups[0].p);
-    var searching = ts.length > 0 || deepOn();           // 찾는 중에는 접어 둔 폴더도 펴서 보여 줌(찾은 파일이 숨지 않게)
-    var left = state.shown, hidden = 0;
-    groups.forEach(function (g) {
-      var folded = heads && !searching && !!state.fold[g.key];
-      if (left <= 0) { if (!folded) hidden += g.files.length; return; }
-      if (heads) list.appendChild(headOf(g, folded));
-      if (folded) return;
-      g.files.slice(0, left).forEach(function (f) { list.appendChild(rowOf(f, ts, now, heads)); });
-      if (g.files.length > left) hidden += g.files.length - left;
-      left -= g.files.length;
-    });
-    if (hidden > 0) {
-      var more = el('button', 'more', '더 보기 (' + hidden + '개 남음)');
+    var lh = el('div', 'lh');
+    lh.appendChild(el('div', 'c-nameh', '파일 이름'));
+    lh.appendChild(el('div', 'c-loc', '위치'));
+    lh.appendChild(el('div', 'c-date', '수정일'));
+    lh.appendChild(el('div', 'c-size', '크기'));
+    lh.appendChild(el('div', 'c-act', ''));
+    list.appendChild(lh);
+    var whole = searching || !state.cat;
+    rows.slice(0, state.shown).forEach(function (f) { list.appendChild(rowOf(f, ts, now, whole, showLoc)); });
+    if (rows.length > state.shown) {
+      var more = el('button', 'more', '더 보기 (' + (rows.length - state.shown) + '개 남음)');
       more.type = 'button';
       more.addEventListener('click', function () { state.shown += PAGE; render(); });
       list.appendChild(more);
     }
   }
 
-  /* 폴더 묶음의 제목 줄: 폴더 그림 + 이름(전체 보기에서는 '종류 › 아래 폴더') + 파일 수. 누르면 접고 폄 */
-  function headOf(g, folded) {
-    var h = el('button', 'ghead');
-    h.type = 'button';
-    h.setAttribute('aria-expanded', folded ? 'false' : 'true');
-    h.setAttribute('data-folder', g.c + (g.p ? ' / ' + g.p : ''));
-    h.appendChild(el('i', 'gico'));
-    var nm = el('span', 'gname');
-    if (g.p && !state.cat) nm.appendChild(el('span', 'gpar', g.c + ' › '));      // 종류를 골라 보고 있을 때는 종류 이름을 되풀이하지 않음
-    nm.appendChild(document.createTextNode(g.p || g.c));
-    h.appendChild(nm);
-    h.appendChild(el('span', 'gcnt', g.files.length + '개'));
-    h.appendChild(el('i', 'garrow'));
-    h.addEventListener('click', function () { state.fold[g.key] = !state.fold[g.key]; render(); });
-    return h;
-  }
-
-  function rowOf(f, ts, now, heads) {
+  /* 한 줄: 종류 아이콘 · 이름(길면 확장자를 남기고 줄임 - 누르면 전체 이름) · 위치 · 수정일 · 크기 · [받기] */
+  function rowOf(f, ts, now, whole, showLoc) {
     var row = el('div', 'row'), ext = extOf(f), kind = kindOf(ext);
     row.setAttribute('data-id', f.id);
-    row.appendChild(el('div', 'ext' + (kind ? ' k-' + kind : ''), (ext || '파일').toUpperCase().slice(0, 5)));
-
-    var info = el('div', 'info'), name = el('div', 'name');
-    markName(name, f.n, ts);
+    var cn = el('div', 'c-name');
+    cn.appendChild(el('span', 'fi' + (kind ? ' k-' + kind : ''), (ext || '').toUpperCase().slice(0, 4)));
+    var info = el('div', 'ninfo'), name = el('button', 'name');
+    name.type = 'button';
+    name.title = f.n;
+    name.setAttribute('aria-label', f.n + ' (전체 이름 보기)');
+    var m = /^(.*?)(\.[A-Za-z0-9]{1,5})$/.exec(f.n), stem = el('span', 'stem'), xt = el('span', 'xt');
+    markName(stem, m ? m[1] : f.n, ts);
+    if (m) markName(xt, m[2], ts);
+    name.appendChild(stem); name.appendChild(xt);
     if (now - f.u < 7 * 86400000) name.appendChild(el('span', 'badge new', '새 파일'));
     if (deepOn() && state.deep[f.id] && !nameHit(f, ts)) name.appendChild(el('span', 'badge hit', '내용 일치'));
+    name.addEventListener('click', function () { row.classList.toggle('full'); });
     info.appendChild(name);
-    var sub = el('div', 'sub');
-    if (heads) {
-      // 어느 폴더인지는 위의 제목 줄에 있으므로 날짜와 크기만
-      sub.appendChild(document.createTextNode(fmtDate(f.u) + (fmtSize(f.s) ? ' · ' + fmtSize(f.s) : '')));
-    } else {
-      sub.appendChild(el('b', '', f.c));
-      sub.appendChild(document.createTextNode([f.p ? ' · ' + f.p : '', ' · ' + fmtDate(f.u), fmtSize(f.s) ? ' · ' + fmtSize(f.s) : ''].join('')));
-    }
-    info.appendChild(sub);
     if (f.d) info.appendChild(el('div', 'desc', f.d));
-    row.appendChild(info);
+    var where = whole ? f.c + (f.p ? ' › ' + f.p : '') : (f.p || '');
+    // 좁은 화면에서는 이름 아래 한 줄로(수정일 · 크기 · 위치)
+    info.appendChild(el('div', 'meta', [fmtDate(f.u), fmtSize(f.s), showLoc ? where : ''].filter(function (s) { return !!s; }).join(' · ')));
+    cn.appendChild(info);
+    row.appendChild(cn);
+
+    var cl = el('div', 'c-loc');
+    if (where) {
+      var lb = el('button', 'loc', where);
+      lb.type = 'button';
+      lb.title = where + ' 폴더 열기';
+      lb.addEventListener('click', function () { go(f.c, f.p || ''); });
+      cl.appendChild(lb);
+    }
+    row.appendChild(cl);
+    var cd = el('div', 'c-date', fmtDate(f.u));
+    cd.title = new Date(f.u).toLocaleString('ko-KR');
+    row.appendChild(cd);
+    row.appendChild(el('div', 'c-size', fmtSize(f.s)));
 
     var act = el('div', 'act');
     fillAct(act, f);
@@ -927,6 +958,7 @@ function deriveKey(id, pw, salt, iter) {
     if (q.length < 2) { toast('찾을 말을 2글자 이상 넣어 주세요.', true); $('q').focus(); return; }
     var b = $('btnDeep');
     if (b.disabled) return;
+    state.deepWant = true; paintDeep();
     b.disabled = true; b.textContent = '찾는 중…';
     call('apiSearch', state.token, q).then(function (r) {
       if (!r || !r.ok) { if (r && r.code === 'auth') onAuthLost(r); else toast(r && r.msg || NET_MSG, true); return; }
@@ -935,7 +967,12 @@ function deriveKey(id, pw, salt, iter) {
       state.deep = set; state.deepQ = q; state.shown = PAGE;
       render();
       if (!(r.ids || []).length) toast('문서 안에서는 더 찾지 못했습니다.');
-    }).catch(function () { toast(NET_MSG, true); }).then(function () { b.disabled = false; b.textContent = '내용까지 찾기'; });
+    }).catch(function () { toast(NET_MSG, true); }).then(function () { b.disabled = false; b.textContent = '내용 포함'; });
+  }
+  /* [내용 포함] 단추의 켜짐 표시와 검색 칸의 안내 글 */
+  function paintDeep() {
+    $('btnDeep').setAttribute('aria-pressed', state.deepWant ? 'true' : 'false');
+    $('q').placeholder = state.deepWant ? '파일 이름 · 문서 내용으로 찾기 (Enter)' : '파일 이름으로 찾기';
   }
 
   /* ── 이벤트 ── */
@@ -947,17 +984,30 @@ function deriveKey(id, pw, salt, iter) {
   });
   $('showPw').addEventListener('change', function () { $('upw').classList.toggle('secret', !this.checked); });
   $('q').addEventListener('input', function () { state.q = this.value; state.shown = PAGE; render(); });
-  $('q').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); deepSearch(); } });
+  // 검색 칸 하나로: 평소에는 치는 대로 파일 이름에서 찾고, [내용 포함]을 켜 두면 Enter 로 문서 안 글자까지(서버에 물어봄) 찾는다
+  $('q').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); if (state.deepWant) deepSearch(); } });
   $('qClear').addEventListener('click', function () { $('q').value = ''; state.q = ''; state.deep = null; render(); $('q').focus(); });
-  $('btnDeep').addEventListener('click', deepSearch);
-  $('sort').addEventListener('change', function () { state.sort = this.value; render(); });
-  $('btnRefresh').addEventListener('click', function () {
-    var b = this;
-    b.disabled = true; b.textContent = '읽는 중…';
-    loadList().then(function (ok) { if (ok) { render(); toast('파일 목록을 새로 읽었습니다.'); } })
-      .catch(function () { toast(NET_MSG, true); })
-      .then(function () { b.disabled = false; b.textContent = '새로 고침'; });
+  $('btnDeep').addEventListener('click', function () {
+    if (state.deepWant) { state.deepWant = false; state.deep = null; paintDeep(); render(); return; }
+    state.deepWant = true; paintDeep();
+    if (state.q.trim().length >= 2) deepSearch(); else $('q').focus();
   });
+  $('sort').addEventListener('change', function () { state.sort = this.value; render(); });
+  // [새로 고침] · [다시 시도]: 연결하지 못하면 보던 자리는 그대로 두고 목록 위에 알림과 [다시 시도]를 보여 준다
+  function refresh() {
+    var b = $('btnRefresh'), t = state.token;
+    if (b.disabled) return;
+    b.disabled = true; b.textContent = '읽는 중…'; $('btnRetry').disabled = true;
+    loadList().then(function (ok) {
+      if (state.token !== t) return;
+      if (ok) { $('netErr').hidden = true; render(); toast('파일 목록을 새로 읽었습니다.'); }
+    }).catch(function () { if (state.token === t) $('netErr').hidden = false; })
+      .then(function () { b.disabled = false; b.textContent = '새로 고침'; $('btnRetry').disabled = false; });
+  }
+  $('btnRefresh').addEventListener('click', refresh);
+  $('btnRetry').addEventListener('click', refresh);
+  $('btnMenu').addEventListener('click', function () { setMenu(!$('app').classList.contains('menu')); });
+  $('shade').addEventListener('click', function () { setMenu(false); });
   $('btnOut').addEventListener('click', function () {
     var t = state.token;
     showLogin('', true);                 // 나갔다는 알림 글은 2026-12-08 사장님 요청으로 뺌(로그인 화면으로 돌아가는 것으로 충분)
@@ -965,6 +1015,7 @@ function deriveKey(id, pw, salt, iter) {
   });
   document.addEventListener('keydown', function (ev) {
     if (ev.key === '/' && !$('app').hidden && document.activeElement !== $('q')) { ev.preventDefault(); $('q').focus(); }
+    if (ev.key === 'Escape' && $('app').classList.contains('menu')) setMenu(false);
   });
 
   /* ── 시작 ── */
